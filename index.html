@@ -13486,13 +13486,10 @@
 
       document.getElementById("resultMsg").textContent = msg;
       resultBox.style.display = "block";
-      resultBox.scrollIntoView({ behavior: "smooth" });
  resultBox.scrollIntoView({ behavior: "smooth" });
   if (window.lkSaveScore) window.lkSaveScore(currentUnit.id, currentUnit.number, currentUnit.title, score, total);
 }
-    }
-
-    function resetQuiz() {
+  
       if (!currentUnit) return;
       document.getElementById("quizForm").reset();
       document.getElementById("resultBox").style.display = "none";
