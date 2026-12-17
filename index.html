@@ -321,3 +321,879 @@
       font-size: 15px;
       color: var(--text);
       margin: 4px 0 0;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .container { padding: 20px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- ==================== HOME VIEW ==================== -->
+    <div id="view-home" class="view active">
+      <header class="portal-header">
+        <div class="brand">LK English Classes</div>
+        <h1>Online Practice Portal</h1>
+        <p class="subtitle">Choose a unit below to practice grammar and check your score instantly.</p>
+      </header>
+
+      <div class="units-grid" id="unitsGrid"></div>
+
+      <footer>
+        LK English Classes — Grammar Practice Portal
+      </footer>
+    </div>
+
+    <!-- ==================== DYNAMIC QUIZ VIEW ==================== -->
+    <div id="view-quiz" class="view">
+      <div class="back-bar">
+        <button type="button" class="btn-back" onclick="goHome()">← Back to Units</button>
+      </div>
+
+      <header class="portal-header">
+        <div class="brand">LK English Classes</div>
+        <h1 id="quizTitle"></h1>
+        <p class="subtitle">Complete the exercises below and click <strong>Check Answers</strong> to see your score.</p>
+      </header>
+
+      <div class="student-box">
+        <label for="studentName">Student Name:</label>
+        <input type="text" id="studentName" placeholder="Type your full name..." />
+      </div>
+
+      <form id="quizForm">
+        <div id="quizContent"></div>
+
+        <div class="actions">
+          <button type="button" class="btn-primary" onclick="gradeQuiz()">Check Answers</button>
+          <button type="button" class="btn-secondary" onclick="resetQuiz()">Try Again</button>
+        </div>
+      </form>
+
+      <div class="result-box" id="resultBox">
+        <div id="resultStudent"></div>
+        <div class="result-score" id="resultScore"></div>
+        <p class="result-msg" id="resultMsg"></p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const unitsData = [
+      {
+        id: "unit1",
+        number: "Unit 01",
+        title: "Present Continuous",
+        sections: [
+          {
+            title: "Part 1: Complete with the Present Continuous (am / is / are + -ing)",
+            questions: [
+              {
+                id: "u1q1",
+                type: "text",
+                text: "1. Please be quiet. I ________________. <em>(work)</em>",
+                placeholder: "e.g. am working",
+                accepted: ["am working", "'m working"],
+                display: "am working (or 'm working)",
+                explanation: "Use 'am + verb-ing' for actions happening right now."
+              },
+              {
+                id: "u1q2",
+                type: "text",
+                text: "2. Where's Sarah? She ________________ a shower. <em>(have)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["is having", "'s having"],
+                display: "is having (or 's having)",
+                explanation: "Drop the final -e before adding -ing: have → having."
+              },
+              {
+                id: "u1q3",
+                type: "text",
+                text: "3. They ________________ a new hotel in the city centre at the moment. <em>(build)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["are building", "'re building"],
+                display: "are building (or 're building)",
+                explanation: "Use 'are + verb-ing' with 'they' for an action in progress."
+              },
+              {
+                id: "u1q4",
+                type: "text",
+                text: "4. You can turn off the television. I ________________ it. <em>(not / watch)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["am not watching", "'m not watching"],
+                display: "am not watching (or 'm not watching)",
+                explanation: "Negative Present Continuous: am not + verb-ing."
+              }
+            ]
+          },
+          {
+            title: "Part 2: Choose the correct option",
+            questions: [
+              {
+                id: "u1q5",
+                type: "radio",
+                text: "5. Look! It ________ to rain.",
+                options: ["start", "is starting", "are starting"],
+                accepted: ["is starting"],
+                display: "is starting",
+                explanation: "Use 'is + -ing' with 'it' for something happening right now."
+              },
+              {
+                id: "u1q6",
+                type: "radio",
+                text: "6. Your English ________ better every week!",
+                options: ["is getting", "gets", "are getting"],
+                accepted: ["is getting"],
+                display: "is getting",
+                explanation: "We use Present Continuous for changing situations (get → getting)."
+              },
+              {
+                id: "u1q7",
+                type: "radio",
+                text: "7. Why ________ you wearing a coat? It's not cold.",
+                options: ["is", "do", "are"],
+                accepted: ["are"],
+                display: "are",
+                explanation: "Questions in Present Continuous with 'you' use 'are'."
+              },
+              {
+                id: "u1q8",
+                type: "radio",
+                text: "8. Kate wants to work in Italy, so she ________ Italian.",
+                options: ["learning", "is learning", "are learning"],
+                accepted: ["is learning"],
+                display: "is learning",
+                explanation: "Use Present Continuous for temporary actions happening around now."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "unit2",
+        number: "Unit 02",
+        title: "Present Simple",
+        sections: [
+          {
+            title: "Part 1: Complete with the Present Simple",
+            questions: [
+              {
+                id: "u2q1",
+                type: "text",
+                text: "1. Tanya ________________ German very well. <em>(speak)</em>",
+                placeholder: "e.g. speaks",
+                accepted: ["speaks"],
+                display: "speaks",
+                explanation: "Add -s to the verb with he/she/it in the Present Simple."
+              },
+              {
+                id: "u2q2",
+                type: "text",
+                text: "2. The swimming pool ________________ at 7:30 every morning. <em>(open)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["opens"],
+                display: "opens",
+                explanation: "'The swimming pool' is singular (it), so use 'opens'."
+              },
+              {
+                id: "u2q3",
+                type: "text",
+                text: "3. I ________________ coffee very often. <em>(not / drink)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["don't drink", "do not drink"],
+                display: "don't drink (or do not drink)",
+                explanation: "Use 'don't + base verb' for negatives with I/you/we/they."
+              },
+              {
+                id: "u2q4",
+                type: "text",
+                text: "4. Rice ________________ in cold climates. <em>(not / grow)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["doesn't grow", "does not grow"],
+                display: "doesn't grow (or does not grow)",
+                explanation: "Use 'doesn't + base verb' (no -s on the main verb) with singular nouns."
+              }
+            ]
+          },
+          {
+            title: "Part 2: Choose the correct option",
+            questions: [
+              {
+                id: "u2q5",
+                type: "radio",
+                text: "5. What time ________ the banks close here?",
+                options: ["do", "does", "are"],
+                accepted: ["do"],
+                display: "do",
+                explanation: "'The banks' is plural (they), so use 'do'."
+              },
+              {
+                id: "u2q6",
+                type: "radio",
+                text: "6. Where ________ Martin come from?",
+                options: ["do", "does", "is"],
+                accepted: ["does"],
+                display: "does",
+                explanation: "Use 'does' in Present Simple questions with he/she/it."
+              },
+              {
+                id: "u2q7",
+                type: "radio",
+                text: "7. The Earth ________ round the Sun.",
+                options: ["go", "goes", "going"],
+                accepted: ["goes"],
+                display: "goes",
+                explanation: "Use Present Simple for general facts. Verbs ending in -o take -es (goes)."
+              },
+              {
+                id: "u2q8",
+                type: "radio",
+                text: "8. My parents ________ in a very small flat.",
+                options: ["live", "lives", "living"],
+                accepted: ["live"],
+                display: "live",
+                explanation: "'My parents' is plural (they), so use the base form 'live'."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "unit3",
+        number: "Unit 03",
+        title: "Present Continuous & Present Simple 1",
+        sections: [
+          {
+            title: "Part 1: Choose Present Continuous or Present Simple",
+            questions: [
+              {
+                id: "u3q1",
+                type: "radio",
+                text: "1. Water ________ at 100 degrees Celsius.",
+                options: ["boils", "is boiling"],
+                accepted: ["boils"],
+                display: "boils",
+                explanation: "Use Present Simple for general scientific facts."
+              },
+              {
+                id: "u3q2",
+                type: "radio",
+                text: "2. The water ________. Can you turn it off?",
+                options: ["boils", "is boiling"],
+                accepted: ["is boiling"],
+                display: "is boiling",
+                explanation: "Use Present Continuous for something happening at the moment of speaking."
+              },
+              {
+                id: "u3q3",
+                type: "radio",
+                text: "3. Look at that man! He ________ to open the door of your car.",
+                options: ["tries", "is trying"],
+                accepted: ["is trying"],
+                display: "is trying",
+                explanation: "'Look!' signals an action happening right now → Present Continuous."
+              },
+              {
+                id: "u3q4",
+                type: "radio",
+                text: "4. I usually ________ to work by car.",
+                options: ["go", "am going"],
+                accepted: ["go"],
+                display: "go",
+                explanation: "Use Present Simple for routines and habits ('usually')."
+              }
+            ]
+          },
+          {
+            title: "Part 2: Complete with the correct tense (Present Simple or Present Continuous)",
+            questions: [
+              {
+                id: "u3q5",
+                type: "text",
+                text: "5. Let's go out. It ________________ now. <em>(not / rain)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["isn't raining", "is not raining", "'s not raining"],
+                display: "isn't raining (or is not raining)",
+                explanation: "'Now' indicates Present Continuous."
+              },
+              {
+                id: "u3q6",
+                type: "text",
+                text: "6. Julia is very good at languages. She ________________ four languages very well. <em>(speak)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["speaks"],
+                display: "speaks",
+                explanation: "Permanent ability/fact → Present Simple."
+              },
+              {
+                id: "u3q7",
+                type: "text",
+                text: "7. Hurry up! Everybody ________________ for you. <em>(wait)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["is waiting", "'s waiting"],
+                display: "is waiting",
+                explanation: "'Everybody' takes a singular verb; happening right now → is waiting."
+              },
+              {
+                id: "u3q8",
+                type: "text",
+                text: "8. My parents live in London. They ________________ there all their lives, but this week they ________________ with me. <em>(stay — complete the second gap only)</em>",
+                placeholder: "e.g. are staying",
+                accepted: ["are staying", "'re staying"],
+                display: "are staying (or 're staying)",
+                explanation: "'This week' is a temporary situation → Present Continuous."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "unit4",
+        number: "Unit 04",
+        title: "Present Continuous & Present Simple 2",
+        sections: [
+          {
+            title: "Part 1: Stative Verbs — Choose the correct option",
+            questions: [
+              {
+                id: "u4q1",
+                type: "radio",
+                text: "1. I'm hungry. I ________ something to eat.",
+                options: ["want", "am wanting"],
+                accepted: ["want"],
+                display: "want",
+                explanation: "'Want' is a stative verb and is not normally used in continuous tenses."
+              },
+              {
+                id: "u4q2",
+                type: "radio",
+                text: "2. Don't put the dictionary away. I ________ it.",
+                options: ["need", "am needing"],
+                accepted: ["need"],
+                display: "need",
+                explanation: "'Need' is a stative verb → use Present Simple."
+              },
+              {
+                id: "u4q3",
+                type: "radio",
+                text: "3. Who is that man? Why ________ at us?",
+                options: ["does he look", "is he looking"],
+                accepted: ["is he looking"],
+                display: "is he looking",
+                explanation: "'Look at' is an action verb here, so Present Continuous is correct."
+              },
+              {
+                id: "u4q4",
+                type: "radio",
+                text: "4. I ________ Mary is Canadian, but I'm not sure.",
+                options: ["think", "am thinking"],
+                accepted: ["think"],
+                display: "think",
+                explanation: "When 'think' means 'believe / have an opinion', use Present Simple."
+              },
+              {
+                id: "u4q5",
+                type: "radio",
+                text: "5. Nicky ________ of giving up her job.",
+                options: ["thinks", "is thinking"],
+                accepted: ["is thinking"],
+                display: "is thinking",
+                explanation: "When 'think' means 'consider', you can use Present Continuous."
+              }
+            ]
+          },
+          {
+            title: "Part 2: Complete with the correct form",
+            questions: [
+              {
+                id: "u4q6",
+                type: "text",
+                text: "6. Are you hungry? ________________ you ________________ anything to eat? <em>(want — complete with: do ... want)</em>",
+                placeholder: "e.g. do you want",
+                accepted: ["do you want"],
+                display: "Do you want",
+                explanation: "'Want' is a stative verb, so use 'Do you want'."
+              },
+              {
+                id: "u4q7",
+                type: "text",
+                text: "7. She told me her name, but I ________________ it now. <em>(not / remember)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["don't remember", "do not remember"],
+                display: "don't remember",
+                explanation: "'Remember' is a stative verb — even with 'now', use Present Simple."
+              },
+              {
+                id: "u4q8",
+                type: "radio",
+                text: "8. I can't understand why he ________ so selfish today. He isn't usually like that.",
+                options: ["is", "is being"],
+                accepted: ["is being"],
+                display: "is being",
+                explanation: "Use 'is being' to talk about temporary behaviour right now."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "unit5",
+        number: "Unit 05",
+        title: "Past Simple",
+        sections: [
+          {
+            title: "Part 1: Complete with the Past Simple",
+            questions: [
+              {
+                id: "u5q1",
+                type: "text",
+                text: "1. Mozart ________________ more than 600 pieces of music. <em>(write)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["wrote"],
+                display: "wrote",
+                explanation: "Irregular verb: write → wrote."
+              },
+              {
+                id: "u5q2",
+                type: "text",
+                text: "2. We ________________ David in town a few days ago. <em>(see)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["saw"],
+                display: "saw",
+                explanation: "Irregular verb: see → saw."
+              },
+              {
+                id: "u5q3",
+                type: "text",
+                text: "3. It was warm, so I ________________ off my coat. <em>(take)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["took"],
+                display: "took",
+                explanation: "Irregular verb: take → took."
+              },
+              {
+                id: "u5q4",
+                type: "text",
+                text: "4. The film wasn't very good. I ________________ it much. <em>(not / enjoy)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["didn't enjoy", "did not enjoy"],
+                display: "didn't enjoy (or did not enjoy)",
+                explanation: "Negative Past Simple: didn't + base verb."
+              }
+            ]
+          },
+          {
+            title: "Part 2: Choose the correct option",
+            questions: [
+              {
+                id: "u5q5",
+                type: "radio",
+                text: "5. ________ you go out last night?",
+                options: ["Did", "Were", "Do"],
+                accepted: ["Did"],
+                display: "Did",
+                explanation: "Use 'Did + subject + base verb' for Past Simple questions."
+              },
+              {
+                id: "u5q6",
+                type: "radio",
+                text: "6. Why ________ you late this morning?",
+                options: ["did", "were", "was"],
+                accepted: ["were"],
+                display: "were",
+                explanation: "With the verb 'be' and 'you', use 'were' (never 'did')."
+              },
+              {
+                id: "u5q7",
+                type: "radio",
+                text: "7. The window was open and a bird ________ into the room.",
+                options: ["flied", "flew", "flown"],
+                accepted: ["flew"],
+                display: "flew",
+                explanation: "Irregular verb: fly → flew."
+              },
+              {
+                id: "u5q8",
+                type: "radio",
+                text: "8. The hotel wasn't very expensive. It ________ cost much.",
+                options: ["wasn't", "didn't", "doesn't"],
+                accepted: ["didn't"],
+                display: "didn't",
+                explanation: "Use 'didn't + base verb' (didn't cost)."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "unit6",
+        number: "Unit 06",
+        title: "Past Continuous",
+        sections: [
+          {
+            title: "Part 1: Complete with the Past Continuous (was / were + -ing)",
+            questions: [
+              {
+                id: "u6q1",
+                type: "text",
+                text: "1. This time last year I ________________ in Brazil. <em>(live)</em>",
+                placeholder: "e.g. was living",
+                accepted: ["was living"],
+                display: "was living",
+                explanation: "Use 'was + verb-ing' with 'I' for an action in progress at a past time."
+              },
+              {
+                id: "u6q2",
+                type: "text",
+                text: "2. What ________________ you ________________ at 10 o'clock last night? <em>(do — complete: were you doing)</em>",
+                placeholder: "e.g. were you doing",
+                accepted: ["were you doing"],
+                display: "were you doing",
+                explanation: "Past Continuous question with 'you': were + you + doing."
+              },
+              {
+                id: "u6q3",
+                type: "text",
+                text: "3. I waved to Helen, but she ________________. <em>(not / look)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["wasn't looking", "was not looking"],
+                display: "wasn't looking (or was not looking)",
+                explanation: "Negative Past Continuous with 'she': wasn't + verb-ing."
+              },
+              {
+                id: "u6q4",
+                type: "text",
+                text: "4. Matt phoned while we ________________ dinner. <em>(have)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["were having"],
+                display: "were having",
+                explanation: "Use Past Continuous after 'while' for the longer background action."
+              }
+            ]
+          },
+          {
+            title: "Part 2: Past Continuous or Past Simple?",
+            questions: [
+              {
+                id: "u6q5",
+                type: "radio",
+                text: "5. I was walking home when I ________ Dave.",
+                options: ["met", "was meeting"],
+                accepted: ["met"],
+                display: "met",
+                explanation: "Use Past Simple for the shorter action that happened in the middle of a longer one."
+              },
+              {
+                id: "u6q6",
+                type: "radio",
+                text: "6. Kate ________ television when we arrived.",
+                options: ["watched", "was watching"],
+                accepted: ["was watching"],
+                display: "was watching",
+                explanation: "She was already in the middle of watching TV when we arrived."
+              },
+              {
+                id: "u6q7",
+                type: "radio",
+                text: "7. It ________ when I got up this morning.",
+                options: ["rained", "was raining"],
+                accepted: ["was raining"],
+                display: "was raining",
+                explanation: "The rain was already in progress when I got up."
+              },
+              {
+                id: "u6q8",
+                type: "radio",
+                text: "8. I burnt my hand while I ________ dinner.",
+                options: ["cooked", "was cooking"],
+                accepted: ["was cooking"],
+                display: "was cooking",
+                explanation: "Use Past Continuous for the background action in progress."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "unit7",
+        number: "Unit 07",
+        title: "Present Perfect 1",
+        sections: [
+          {
+            title: "Part 1: Complete with the Present Perfect (have/has + past participle)",
+            questions: [
+              {
+                id: "u7q1",
+                type: "text",
+                text: "1. I can't find my keys. I ________________ them. <em>(lose)</em>",
+                placeholder: "e.g. have lost",
+                accepted: ["have lost", "'ve lost"],
+                display: "have lost (or 've lost)",
+                explanation: "Present Perfect = have + past participle of lose (lost)."
+              },
+              {
+                id: "u7q2",
+                type: "text",
+                text: "2. He told me his name, but I ________________ it. <em>(forget)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["have forgotten", "'ve forgotten"],
+                display: "have forgotten (or 've forgotten)",
+                explanation: "Past participle of forget is 'forgotten'."
+              },
+              {
+                id: "u7q3",
+                type: "text",
+                text: "3. Ow! I ________________ my finger! <em>(cut)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["have cut", "'ve cut"],
+                display: "have cut (or 've cut)",
+                explanation: "Cut is irregular: cut – cut – cut."
+              },
+              {
+                id: "u7q4",
+                type: "text",
+                text: "4. The road is closed. There ________________ an accident. <em>(be)</em>",
+                placeholder: "Type your answer...",
+                accepted: ["has been", "'s been"],
+                display: "has been (or 's been)",
+                explanation: "Use 'has been' with a singular noun ('an accident')."
+              }
+            ]
+          },
+          {
+            title: "Part 2: Choose <em>just</em>, <em>already</em>, or <em>yet</em>",
+            questions: [
+              {
+                id: "u7q5",
+                type: "radio",
+                text: "5. \"Are you hungry?\" — \"No, I've ________ had lunch.\"",
+                options: ["just", "yet"],
+                accepted: ["just"],
+                display: "just",
+                explanation: "Use 'just' for something that happened a short time ago."
+              },
+              {
+                id: "u7q6",
+                type: "radio",
+                text: "6. Has it stopped raining ________?",
+                options: ["already", "just", "yet"],
+                accepted: ["yet"],
+                display: "yet",
+                explanation: "Use 'yet' at the end of questions and negative sentences."
+              },
+              {
+                id: "u7q7",
+                type: "radio",
+                text: "7. \"Don't forget to send the email.\" — \"I've ________ sent it!\"",
+                options: ["already", "yet"],
+                accepted: ["already"],
+                display: "already",
+                explanation: "Use 'already' when something happened sooner than expected."
+              },
+              {
+                id: "u7q8",
+                type: "radio",
+                text: "8. I've written the message, but I haven't sent it ________.",
+                options: ["just", "already", "yet"],
+                accepted: ["yet"],
+                display: "yet",
+                explanation: "Use 'yet' in negative sentences to mean 'until now'."
+              }
+            ]
+          },
+          {
+            title: "Part 3: Choose <em>been</em> or <em>gone</em>",
+            questions: [
+              {
+                id: "u7q9",
+                type: "radio",
+                text: "9. Sarah is on holiday. She has ________ to Italy. (She is there now.)",
+                options: ["been", "gone"],
+                accepted: ["gone"],
+                display: "gone",
+                explanation: "'Has gone to' means she is still there (or on her way)."
+              },
+              {
+                id: "u7q10",
+                type: "radio",
+                text: "10. Hello! I've just ________ to the shops. I bought lots of things.",
+                options: ["been", "gone"],
+                accepted: ["been"],
+                display: "been",
+                explanation: "'Have been to' means you went and came back."
+              },
+              {
+                id: "u7q11",
+                type: "radio",
+                text: "11. \"Where's Tom?\" — \"He's ________ out. He'll be back in an hour.\"",
+                options: ["been", "gone"],
+                accepted: ["gone"],
+                display: "gone",
+                explanation: "He is not here right now, so use 'gone'."
+              },
+              {
+                id: "u7q12",
+                type: "radio",
+                text: "12. Have you ever ________ to Guaratinguetá?",
+                options: ["been", "gone"],
+                accepted: ["been"],
+                display: "been",
+                explanation: "Use 'been to' to talk about life experiences / visiting a place."
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let currentUnit = null;
+
+    function renderHome() {
+      const grid = document.getElementById("unitsGrid");
+      grid.innerHTML = unitsData.map(unit => `
+        <div class="unit-card">
+          <div>
+            <div class="unit-top">
+              <span class="unit-number">${unit.number}</span>
+              <span class="badge">Available</span>
+            </div>
+            <h2 class="unit-title">${unit.title}</h2>
+          </div>
+          <button class="btn-unit" onclick="openUnit('${unit.id}')">Start Exercise</button>
+        </div>
+      `).join("");
+    }
+
+    function openUnit(unitId) {
+      currentUnit = unitsData.find(u => u.id === unitId);
+      if (!currentUnit) return;
+
+      document.getElementById("quizTitle").textContent = `${currentUnit.number} — ${currentUnit.title}`;
+      const content = document.getElementById("quizContent");
+
+      content.innerHTML = currentUnit.sections.map(section => {
+        const questionsHtml = section.questions.map(q => {
+          let inputHtml = "";
+          if (q.type === "text") {
+            inputHtml = `<input type="text" class="blank-input" id="${q.id}" placeholder="${q.placeholder || 'Type your answer...'}" autocomplete="off" />`;
+          } else {
+            inputHtml = `
+              <div class="options">
+                ${q.options.map(opt => `
+                  <label class="option-label">
+                    <input type="radio" name="${q.id}" value="${opt}"> ${opt}
+                  </label>
+                `).join("")}
+              </div>
+            `;
+          }
+
+          return `
+            <div class="question-card" id="card-${q.id}">
+              <p class="q-text">${q.text}</p>
+              ${inputHtml}
+              <div class="feedback" id="fb-${q.id}"></div>
+            </div>
+          `;
+        }).join("");
+
+        return `<div class="section-title">${section.title}</div>${questionsHtml}`;
+      }).join("");
+
+      document.getElementById("resultBox").style.display = "none";
+      document.getElementById("view-home").classList.remove("active");
+      document.getElementById("view-quiz").classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goHome() {
+      document.getElementById("view-quiz").classList.remove("active");
+      document.getElementById("view-home").classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function normalize(str) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[’‘`]/g, "'")
+        .replace(/\s+/g, " ");
+    }
+
+    function gradeQuiz() {
+      if (!currentUnit) return;
+      const allQuestions = currentUnit.sections.flatMap(s => s.questions);
+      let score = 0;
+      const total = allQuestions.length;
+
+      allQuestions.forEach(q => {
+        const card = document.getElementById(`card-${q.id}`);
+        const fb = document.getElementById(`fb-${q.id}`);
+        let userAnswer = "";
+
+        if (q.type === "text") {
+          userAnswer = normalize(document.getElementById(q.id).value);
+        } else {
+          const selected = document.querySelector(`input[name="${q.id}"]:checked`);
+          userAnswer = selected ? normalize(selected.value) : "";
+        }
+
+        const acceptedNormalized = q.accepted.map(a => normalize(a));
+        const isCorrect = acceptedNormalized.includes(userAnswer);
+
+        card.classList.remove("correct", "incorrect");
+        if (isCorrect) {
+          score++;
+          card.classList.add("correct");
+          fb.innerHTML = `<strong>Correct!</strong> ${q.explanation}`;
+        } else {
+          card.classList.add("incorrect");
+          fb.innerHTML = `<strong>Incorrect.</strong> Correct answer: <strong>${q.display}</strong>. ${q.explanation}`;
+        }
+      });
+
+      const pct = Math.round((score / total) * 100);
+      const name = document.getElementById("studentName").value.trim() || "Student";
+      const resultBox = document.getElementById("resultBox");
+
+      document.getElementById("resultStudent").innerHTML = `<strong>${name}</strong> — ${currentUnit.number} Result`;
+      document.getElementById("resultScore").textContent = `${score} / ${total} (${pct}%)`;
+
+      let msg = "Keep practicing! Review the explanations above and try again.";
+      if (pct === 100) msg = `Excellent work! You mastered ${currentUnit.number}!`;
+      else if (pct >= 80) msg = "Great job! Just a few small details to review.";
+      else if (pct >= 60) msg = "Good effort! Check the highlighted explanations to improve.";
+
+      document.getElementById("resultMsg").textContent = msg;
+      resultBox.style.display = "block";
+      resultBox.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetQuiz() {
+      if (!currentUnit) return;
+      document.getElementById("quizForm").reset();
+      document.getElementById("resultBox").style.display = "none";
+      currentUnit.sections.flatMap(s => s.questions).forEach(q => {
+        document.getElementById(`card-${q.id}`).classList.remove("correct", "incorrect");
+        document.getElementById(`fb-${q.id}`).innerHTML = "";
+      });
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>
