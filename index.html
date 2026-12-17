@@ -13489,18 +13489,20 @@
  resultBox.scrollIntoView({ behavior: "smooth" });
   if (window.lkSaveScore) window.lkSaveScore(currentUnit.id, currentUnit.number, currentUnit.title, score, total);
 }
-  
-      if (!currentUnit) return;
-      document.getElementById("quizForm").reset();
-      document.getElementById("resultBox").style.display = "none";
-      currentUnit.sections.flatMap(s => s.questions).forEach(q => {
-        document.getElementById(`card-${q.id}`).classList.remove("correct", "incorrect");
-        document.getElementById(`fb-${q.id}`).innerHTML = "";
-      });
-    }
 
-    renderHome();
-  </script>
+function resetQuiz() {
+  if (!currentUnit) return;
+  document.getElementById("quizForm").reset();
+  document.getElementById("resultBox").style.display = "none";
+  currentUnit.sections.flatMap(s => s.questions).forEach(q => {
+    document.getElementById(`card-${q.id}`).classList.remove("correct", "incorrect");
+    document.getElementById(`fb-${q.id}`).innerHTML = "";
+  });
+}
+
+renderHome();
+</script>
+  
 </body>
   <!-- === LK ENGLISH CLASSES: FIREBASE AUTH & SCORES === -->
 <style>
