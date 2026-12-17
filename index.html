@@ -13504,7 +13504,7 @@ renderHome();
 </script>
   
 </body>
-  <!-- === LK ENGLISH CLASSES: FIREBASE AUTH & SCORES === -->
+<!-- === LK ENGLISH CLASSES: FIREBASE AUTH & SCORES === -->
 <style>
   #lk-topbar {
     position: sticky; top: 0; z-index: 9990;
@@ -13559,7 +13559,7 @@ renderHome();
 
   .lk-teacher-box {
     background: #fff; color: #0f172a; border-radius: 12px;
-    width: 100%; max-width: 900px; max-height: 85vh; display: flex; flex-direction: column;
+    width: 100%; max-width: 1020px; max-height: 85vh; display: flex; flex-direction: column;
     padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
   }
   .lk-teacher-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
@@ -13567,6 +13567,54 @@ renderHome();
   .lk-teacher-table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .lk-teacher-table th, .lk-teacher-table td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
   .lk-teacher-table th { background: #f1f5f9; position: sticky; top: 0; }
+
+  /* Nome fixo do aluno */
+  #lk-student-name-display {
+    font-weight: 700; font-size: 16px; color: #0f172a; padding: 4px 0;
+  }
+
+  /* Avisos de tentativas e Revisão */
+  #lk-attempt-notice {
+    margin: 14px 0; padding: 12px 16px; border-radius: 8px;
+    font-size: 14px; font-weight: 600; display: none;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  #lk-attempt-notice.warn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+  #lk-attempt-notice.pass { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
+  #lk-attempt-notice.lock { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+
+  #lk-review-banner {
+    margin: 18px 0; padding: 20px; border-radius: 10px;
+    background: #fff7ed; border: 2px solid #f59e0b; color: #7c2d12;
+    font-family: system-ui, -apple-system, sans-serif; display: none;
+  }
+  #lk-review-banner h3 { margin: 0 0 8px; font-size: 18px; color: #9a3412; }
+  #lk-review-banner p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+  .lk-review-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .lk-btn-review {
+    background: #ea580c; color: #fff; border: none; border-radius: 8px;
+    padding: 9px 16px; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none;
+  }
+  #lk-review-guide {
+    margin-top: 16px; padding-top: 14px; border-top: 1px solid #fed7aa; display: none;
+  }
+  .lk-review-sec { font-weight: 700; color: #1e293b; margin: 14px 0 8px; font-size: 15px; }
+  .lk-review-item {
+    background: #fff; border: 1px solid #fed7aa; border-radius: 8px;
+    padding: 10px 14px; margin-bottom: 8px; color: #0f172a; font-size: 14px; line-height: 1.45;
+  }
+  .lk-review-ans { color: #166534; font-weight: 700; margin-top: 4px; }
+  .lk-review-exp { color: #475569; margin-top: 2px; font-size: 13px; }
+
+  /* Badges de status no painel e cards */
+  .lk-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .lk-pill-pass { background: #dcfce7; color: #166534; }
+  .lk-pill-warn { background: #fef3c7; color: #92400e; }
+  .lk-pill-lock { background: #fee2e2; color: #991b1b; }
+  .lk-btn-unlock {
+    margin-left: 6px; background: #2563eb; color: #fff; border: none;
+    border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
 </style>
 
 <div id="lk-topbar">
@@ -13599,7 +13647,7 @@ renderHome();
   <div class="lk-teacher-box">
     <div class="lk-teacher-header">
       <h2 style="margin:0;">Painel do Professor — Notas dos Alunos</h2>
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <input id="lk-filter" class="lk-input" style="margin:0; width:220px;" placeholder="Filtrar aluno ou unidade...">
         <button id="lk-btn-csv" style="background:#10b981; color:#fff; border:none; border-radius:6px; padding:8px 12px; cursor:pointer; font-weight:600;">Exportar CSV</button>
         <button id="lk-btn-close-teacher" style="background:#64748b; color:#fff; border:none; border-radius:6px; padding:8px 12px; cursor:pointer; font-weight:600;">Fechar</button>
@@ -13608,7 +13656,7 @@ renderHome();
     <div class="lk-teacher-table-wrap">
       <table class="lk-teacher-table">
         <thead>
-          <tr><th>Aluno</th><th>E-mail</th><th>Unidade</th><th>Nota</th><th>Data</th></tr>
+          <tr><th>Aluno</th><th>E-mail</th><th>Unidade</th><th>Nota</th><th>Data</th><th>Status / Ação</th></tr>
         </thead>
         <tbody id="lk-teacher-tbody"></tbody>
       </table>
@@ -13624,10 +13672,12 @@ renderHome();
     GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import {
-    getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp
+    getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const TEACHER_EMAIL = "teacher@lkenglishclasses.com.br";
+  const PASS_PERCENT = 70; // Nota mínima para aprovação (%) — altere para 60 ou 80 se preferir
+  const MAX_ATTEMPTS = 2;  // Tentativas antes de bloquear e direcionar para revisão
 
   const firebaseConfig = {
     apiKey: "AIzaSyAV4hkGKbHSPvtnz5Ebh6ulexWQS5QlNMg",
@@ -13642,11 +13692,12 @@ renderHome();
   const auth = getAuth(app);
   const db = getFirestore(app);
 
-  // Move topbar para o topo do body
   document.body.prepend(document.getElementById("lk-topbar"));
 
   let isSignup = false;
   let allScoresCache = [];
+  let myScoresCache = [];
+  let myUnlocksCache = [];
 
   const elOverlay = document.getElementById("lk-auth-overlay");
   const elTopbar = document.getElementById("lk-topbar");
@@ -13658,6 +13709,300 @@ renderHome();
   const elPass = document.getElementById("lk-pass");
   const elBtnSubmit = document.getElementById("lk-btn-submit");
 
+  function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, c => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+
+  function toMs(ts) {
+    if (ts && typeof ts.toMillis === "function") return ts.toMillis();
+    if (typeof ts === "number") return ts;
+    return 0;
+  }
+
+  function currentStudentName() {
+    const u = auth.currentUser;
+    if (!u) return "";
+    return u.displayName || u.email || "Aluno";
+  }
+
+  function isTeacherUser() {
+    const u = auth.currentUser;
+    return Boolean(u && u.email === TEACHER_EMAIL);
+  }
+
+  function getUnitStatus(unitId, scoresList = myScoresCache, unlocksList = myUnlocksCache, teacherBypass = isTeacherUser()) {
+    const allForUnit = scoresList.filter(s => s.unitId === unitId);
+    const lastUnlockMs = unlocksList
+      .filter(u => u.unitId === unitId)
+      .reduce((max, u) => Math.max(max, u.unlockedMs || 0), 0);
+
+    const sinceUnlock = allForUnit.filter(s => (s.createdMs || 0) > lastUnlockMs);
+    const passed = sinceUnlock.some(s => s.percent >= PASS_PERCENT);
+    const failedCount = sinceUnlock.filter(s => s.percent < PASS_PERCENT).length;
+    const bestPercent = allForUnit.length
+      ? Math.max(...allForUnit.map(s => s.percent))
+      : null;
+
+    const locked = !teacherBypass && !passed && failedCount >= MAX_ATTEMPTS;
+    return {
+      totalAttempts: sinceUnlock.length,
+      failedCount,
+      passed,
+      locked,
+      bestPercent,
+      remaining: Math.max(0, MAX_ATTEMPTS - failedCount)
+    };
+  }
+
+  function applyStudentNameUI() {
+    const input = document.getElementById("studentName");
+    if (!input) return;
+    const name = currentStudentName();
+    input.value = name;
+    input.style.display = "none";
+
+    const lbl = document.querySelector('label[for="studentName"]')
+      || (input.previousElementSibling && /student\s*name/i.test(input.previousElementSibling.textContent) ? input.previousElementSibling : null);
+    if (lbl) lbl.textContent = "Student:";
+
+    let badge = document.getElementById("lk-student-name-display");
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.id = "lk-student-name-display";
+      input.parentNode.insertBefore(badge, input.nextSibling);
+    }
+    badge.textContent = name;
+  }
+
+  function getActionButtons() {
+    const form = document.getElementById("quizForm") || document;
+    const checkBtn = form.querySelector('button[onclick*="gradeQuiz"]')
+      || Array.from(document.querySelectorAll("button")).find(b => /check answers/i.test(b.textContent));
+    const resetBtn = form.querySelector('button[onclick*="resetQuiz"]')
+      || Array.from(document.querySelectorAll("button")).find(b => /try again/i.test(b.textContent));
+    return { checkBtn, resetBtn };
+  }
+
+  function findUnitObj(unitId) {
+    if (typeof unitsData !== "undefined" && Array.isArray(unitsData)) {
+      return unitsData.find(u => u.id === unitId) || null;
+    }
+    return null;
+  }
+
+  function buildReviewGuideHTML(unit) {
+    if (!unit || !Array.isArray(unit.sections)) return "<p>Revise os pontos desta unidade com o professor.</p>";
+    return unit.sections.map(sec => {
+      const secTitle = sec.title ? `<div class="lk-review-sec">${sec.title}</div>` : "";
+      const items = (sec.questions || []).map(q => `
+        <div class="lk-review-item">
+          <div>${q.text || ""}</div>
+          <div class="lk-review-ans">Resposta esperada: ${q.display || ""}</div>
+          ${q.explanation ? `<div class="lk-review-exp">${q.explanation}</div>` : ""}
+        </div>
+      `).join("");
+      return secTitle + items;
+    }).join("");
+  }
+
+  function ensureReviewElements() {
+    const form = document.getElementById("quizForm");
+    const resultBox = document.getElementById("resultBox");
+
+    let banner = document.getElementById("lk-review-banner");
+    if (!banner && form && form.parentNode) {
+      banner = document.createElement("div");
+      banner.id = "lk-review-banner";
+      form.parentNode.insertBefore(banner, form);
+    }
+
+    let notice = document.getElementById("lk-attempt-notice");
+    if (!notice && resultBox && resultBox.parentNode) {
+      notice = document.createElement("div");
+      notice.id = "lk-attempt-notice";
+      resultBox.appendChild(notice);
+    }
+
+    return { banner, notice };
+  }
+
+  function applyUnitAttemptState(unitId, scrollBanner = false) {
+    if (!unitId) return;
+    const status = getUnitStatus(unitId);
+    const { checkBtn, resetBtn } = getActionButtons();
+    const form = document.getElementById("quizForm");
+    const { banner, notice } = ensureReviewElements();
+    const unit = findUnitObj(unitId);
+
+    // Atualiza aviso no box de resultado (quando visível)
+    if (notice) {
+      if (status.passed) {
+        notice.className = "pass";
+        notice.style.display = "block";
+        notice.textContent = `Parabéns! Você atingiu a nota mínima (${PASS_PERCENT}%) e concluiu esta unidade.`;
+      } else if (status.locked) {
+        notice.className = "lock";
+        notice.style.display = "block";
+        notice.textContent = `Limite de ${MAX_ATTEMPTS} tentativas atingido sem alcançar ${PASS_PERCENT}%. Estude o Guia de Revisão no topo desta unidade.`;
+      } else if (status.failedCount > 0) {
+        notice.className = "warn";
+        notice.style.display = "block";
+        notice.textContent = `Tentativa ${status.failedCount} de ${MAX_ATTEMPTS} (mínimo: ${PASS_PERCENT}%). Revise as explicações acima antes de clicar em Try Again — resta ${status.remaining} tentativa.`;
+      } else {
+        notice.style.display = "none";
+      }
+    }
+
+    // Bloqueia ou libera formulário e botões
+    if (form) {
+      form.querySelectorAll("input, textarea, select").forEach(el => {
+        if (el.id === "studentName") return;
+        el.disabled = status.locked;
+      });
+    }
+    if (checkBtn) {
+      checkBtn.disabled = status.locked;
+      checkBtn.style.display = status.locked ? "none" : "";
+    }
+    if (resetBtn) {
+      resetBtn.disabled = status.locked;
+      resetBtn.style.display = status.locked ? "none" : "";
+    }
+
+    // Exibe banner de revisão obrigatória quando bloqueado
+    if (banner) {
+      if (status.locked) {
+        const extLink = (unit && unit.reviewUrl)
+          ? `<a class="lk-btn-review" href="${esc(unit.reviewUrl)}" target="_blank" rel="noopener">Abrir Material Extra</a>`
+          : "";
+        banner.innerHTML = `
+          <h3>Revisão necessária — ${esc(unit ? unit.number : unitId)}</h3>
+          <p>Você realizou <strong>${MAX_ATTEMPTS} tentativas</strong> sem atingir a nota mínima de <strong>${PASS_PERCENT}%</strong>. Para aproveitar melhor a aula, estude o guia de revisão abaixo e avise o professor quando estiver pronto(a) para uma nova tentativa.</p>
+          <div class="lk-review-actions">
+            <button type="button" id="lk-btn-toggle-review" class="lk-btn-review">Abrir Guia de Revisão</button>
+            ${extLink}
+          </div>
+          <div id="lk-review-guide">${buildReviewGuideHTML(unit)}</div>
+        `;
+        banner.style.display = "block";
+
+        const toggleBtn = document.getElementById("lk-btn-toggle-review");
+        const guideEl = document.getElementById("lk-review-guide");
+        if (toggleBtn && guideEl) {
+          toggleBtn.onclick = () => {
+            const opening = guideEl.style.display !== "block";
+            guideEl.style.display = opening ? "block" : "none";
+            toggleBtn.textContent = opening ? "Ocultar Guia de Revisão" : "Abrir Guia de Revisão";
+            if (opening) guideEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          };
+        }
+        if (scrollBanner) {
+          banner.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } else {
+        banner.style.display = "none";
+      }
+    }
+  }
+
+  function decorateHomeCards() {
+    const cards = document.querySelectorAll("#unitsGrid .unit-card");
+    if (!cards.length || !auth.currentUser) return;
+    cards.forEach(card => {
+      const btn = card.querySelector("button[onclick*='openUnit']");
+      const badge = card.querySelector(".badge");
+      if (!btn || !badge) return;
+      const m = btn.getAttribute("onclick").match(/openUnit\(['"]([^'"]+)['"]\)/);
+      if (!m) return;
+      const st = getUnitStatus(m[1]);
+
+      if (st.passed) {
+        badge.textContent = `Aprovado (${st.bestPercent}%)`;
+        badge.style.background = "#dcfce7";
+        badge.style.color = "#166534";
+        btn.textContent = "Practice Again";
+      } else if (st.locked) {
+        badge.textContent = "Revisão necessária";
+        badge.style.background = "#fee2e2";
+        badge.style.color = "#991b1b";
+        btn.textContent = "Review Unit";
+      } else if (st.failedCount > 0) {
+        badge.textContent = `Tentativa ${st.failedCount}/${MAX_ATTEMPTS}`;
+        badge.style.background = "#fef3c7";
+        badge.style.color = "#92400e";
+        btn.textContent = "Try Again";
+      }
+    });
+  }
+
+  async function loadUserProgress(user) {
+    try {
+      const [scoresSnap, unlocksSnap] = await Promise.all([
+        getDocs(query(collection(db, "scores"), where("uid", "==", user.uid))),
+        getDocs(query(collection(db, "unlocks"), where("uid", "==", user.uid)))
+      ]);
+      myScoresCache = scoresSnap.docs.map(d => {
+        const data = d.data();
+        return { ...data, createdMs: toMs(data.createdAt) };
+      });
+      myUnlocksCache = unlocksSnap.docs.map(d => {
+        const data = d.data();
+        return { ...data, unlockedMs: toMs(data.unlockedAt) };
+      });
+      decorateHomeCards();
+      if (typeof currentUnit !== "undefined" && currentUnit) {
+        applyUnitAttemptState(currentUnit.id);
+      }
+    } catch (e) {
+      console.error("Erro ao carregar progresso:", e);
+    }
+  }
+
+  // Envolve funções globais sem precisar editar o script principal
+  if (typeof window.openUnit === "function") {
+    const origOpenUnit = window.openUnit;
+    window.openUnit = function(unitId) {
+      origOpenUnit(unitId);
+      applyStudentNameUI();
+      applyUnitAttemptState(unitId);
+    };
+  }
+  if (typeof window.gradeQuiz === "function") {
+    const origGradeQuiz = window.gradeQuiz;
+    window.gradeQuiz = function() {
+      if (typeof currentUnit !== "undefined" && currentUnit && getUnitStatus(currentUnit.id).locked) {
+        applyUnitAttemptState(currentUnit.id, true);
+        return;
+      }
+      applyStudentNameUI();
+      origGradeQuiz();
+    };
+  }
+  if (typeof window.resetQuiz === "function") {
+    const origResetQuiz = window.resetQuiz;
+    window.resetQuiz = function() {
+      if (typeof currentUnit !== "undefined" && currentUnit && getUnitStatus(currentUnit.id).locked) {
+        applyUnitAttemptState(currentUnit.id, true);
+        return;
+      }
+      origResetQuiz();
+      applyStudentNameUI();
+      if (typeof currentUnit !== "undefined" && currentUnit) {
+        applyUnitAttemptState(currentUnit.id);
+      }
+    };
+  }
+  if (typeof window.renderHome === "function") {
+    const origRenderHome = window.renderHome;
+    window.renderHome = function() {
+      origRenderHome();
+      decorateHomeCards();
+    };
+  }
+
+  // Autenticação
   document.getElementById("lk-tab-login").onclick = () => {
     isSignup = false;
     elName.style.display = "none";
@@ -13687,7 +14032,8 @@ renderHome();
         if (!name) { elMsg.textContent = "Digite seu nome completo."; return; }
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
         await updateProfile(cred.user, { displayName: name });
-        elUserInfo.textContent = `Aluno(a): ${name} (${email})`;
+        elUserInfo.textContent = `Olá, ${name}`;
+        applyStudentNameUI();
       } else {
         await signInWithEmailAndPassword(auth, email, pass);
       }
@@ -13722,35 +14068,59 @@ renderHome();
     if (user) {
       elOverlay.style.display = "none";
       elTopbar.style.display = "flex";
-      const label = user.displayName || user.email;
-      elUserInfo.textContent = `Olá, ${label}`;
+      elUserInfo.textContent = `Olá, ${user.displayName || user.email}`;
       elBtnTeacher.style.display = (user.email === TEACHER_EMAIL) ? "inline-block" : "none";
+      applyStudentNameUI();
+      loadUserProgress(user);
     } else {
+      myScoresCache = [];
+      myUnlocksCache = [];
       elOverlay.style.display = "flex";
       elTopbar.style.display = "none";
       elBtnTeacher.style.display = "none";
     }
   });
 
-  // Função global para salvar a nota quando o aluno corrige uma unidade
+  // Salvamento automático da nota
   window.lkSaveScore = async (unitId, unitNumber, unitTitle, score, total) => {
     const user = auth.currentUser;
     if (!user) return;
+    if (getUnitStatus(unitId).locked) return;
+
     const percent = Math.round((score / total) * 100);
+    const attemptNumber = getUnitStatus(unitId).totalAttempts + 1;
+    const record = {
+      uid: user.uid,
+      studentName: user.displayName || "Sem nome",
+      studentEmail: user.email,
+      unitId,
+      unitNumber,
+      unitTitle,
+      score,
+      total,
+      percent,
+      attempt: attemptNumber,
+      createdMs: Date.now()
+    };
+
+    myScoresCache.push(record);
+    applyUnitAttemptState(unitId, !isTeacherUser() && percent < PASS_PERCENT && getUnitStatus(unitId).locked);
+    decorateHomeCards();
+
     try {
       await addDoc(collection(db, "scores"), {
-        uid: user.uid,
-        studentName: user.displayName || "Sem nome",
-        studentEmail: user.email,
-        unitId,
-        unitNumber,
-        unitTitle,
-        score,
-        total,
-        percent,
+        uid: record.uid,
+        studentName: record.studentName,
+        studentEmail: record.studentEmail,
+        unitId: record.unitId,
+        unitNumber: record.unitNumber,
+        unitTitle: record.unitTitle,
+        score: record.score,
+        total: record.total,
+        percent: record.percent,
+        attempt: record.attempt,
         createdAt: serverTimestamp()
       });
-      console.log("Nota salva no Firebase:", unitNumber, score + "/" + total);
     } catch (e) {
       console.error("Erro ao salvar nota:", e);
     }
@@ -13762,28 +14132,97 @@ renderHome();
   const elFilter = document.getElementById("lk-filter");
 
   function renderTable(rows) {
-    elTbody.innerHTML = rows.map(r => `
-      <tr>
-        <td>${r.studentName}</td>
-        <td>${r.studentEmail}</td>
-        <td><strong>${r.unitNumber}</strong> — ${r.unitTitle}</td>
-        <td><strong>${r.score}/${r.total}</strong> (${r.percent}%)</td>
-        <td>${r.dateStr}</td>
-      </tr>
-    `).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b;">Nenhuma nota registrada ainda.</td></tr>`;
+    const seenLocked = new Set();
+    elTbody.innerHTML = rows.map(r => {
+      let statusHTML = `<span class="lk-pill lk-pill-warn">Tentativa ${r.attempt || 1}/${MAX_ATTEMPTS}</span>`;
+      if (r.percent >= PASS_PERCENT) {
+        statusHTML = `<span class="lk-pill lk-pill-pass">Aprovado</span>`;
+      } else if (r.isLockedNow) {
+        const pairKey = `${r.uid}_${r.unitId}`;
+        if (!seenLocked.has(pairKey)) {
+          seenLocked.add(pairKey);
+          statusHTML = `<span class="lk-pill lk-pill-lock">Bloqueado</span><button class="lk-btn-unlock" data-action="unlock" data-uid="${esc(r.uid)}" data-unit="${esc(r.unitId)}">Liberar</button>`;
+        } else {
+          statusHTML = `<span class="lk-pill lk-pill-lock">Reprovado</span>`;
+        }
+      } else if (r.wasUnlocked) {
+        statusHTML = `<span class="lk-pill lk-pill-warn">Liberado</span>`;
+      }
+
+      return `
+        <tr>
+          <td>${esc(r.studentName)}</td>
+          <td>${esc(r.studentEmail)}</td>
+          <td><strong>${esc(r.unitNumber)}</strong> — ${esc(r.unitTitle)}</td>
+          <td><strong>${r.score}/${r.total}</strong> (${r.percent}%)</td>
+          <td>${esc(r.dateStr)}</td>
+          <td>${statusHTML}</td>
+        </tr>
+      `;
+    }).join("") || `<tr><td colspan="6" style="text-align:center;color:#64748b;">Nenhuma nota registrada ainda.</td></tr>`;
   }
 
-  elBtnTeacher.onclick = async () => {
-    elModal.style.display = "flex";
-    elTbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Carregando notas...</td></tr>`;
-    const q = query(collection(db, "scores"), orderBy("createdAt", "desc"));
-    const snap = await getDocs(q);
-    allScoresCache = snap.docs.map(d => {
+  async function loadTeacherPanel() {
+    elTbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Carregando notas...</td></tr>`;
+    const [scoresSnap, unlocksSnap] = await Promise.all([
+      getDocs(query(collection(db, "scores"), orderBy("createdAt", "desc"))),
+      getDocs(collection(db, "unlocks"))
+    ]);
+
+    const allUnlocks = unlocksSnap.docs.map(d => {
       const data = d.data();
-      const dt = data.createdAt ? data.createdAt.toDate().toLocaleString("pt-BR") : "-";
-      return { ...data, dateStr: dt };
+      return { ...data, unlockedMs: toMs(data.unlockedAt) };
     });
+
+    const rawScores = scoresSnap.docs.map(d => {
+      const data = d.data();
+      const createdMs = toMs(data.createdAt);
+      const dt = data.createdAt ? data.createdAt.toDate().toLocaleString("pt-BR") : "-";
+      return { ...data, createdMs, dateStr: dt };
+    });
+
+    allScoresCache = rawScores.map(r => {
+      if (r.studentEmail === TEACHER_EMAIL) {
+        return { ...r, isLockedNow: false, wasUnlocked: false };
+      }
+      const uScores = rawScores.filter(s => s.uid === r.uid);
+      const uUnlocks = allUnlocks.filter(u => u.uid === r.uid);
+      const st = getUnitStatus(r.unitId, uScores, uUnlocks, false);
+      const lastUnlockMs = uUnlocks
+        .filter(u => u.unitId === r.unitId)
+        .reduce((max, u) => Math.max(max, u.unlockedMs || 0), 0);
+      return {
+        ...r,
+        isLockedNow: st.locked,
+        wasUnlocked: lastUnlockMs > 0 && r.createdMs <= lastUnlockMs
+      };
+    });
+
     renderTable(allScoresCache);
+  }
+
+  elBtnTeacher.onclick = () => {
+    elModal.style.display = "flex";
+    loadTeacherPanel();
+  };
+
+  elTbody.onclick = async (e) => {
+    const btn = e.target.closest('button[data-action="unlock"]');
+    if (!btn) return;
+    btn.disabled = true;
+    btn.textContent = "Liberando...";
+    try {
+      await addDoc(collection(db, "unlocks"), {
+        uid: btn.dataset.uid,
+        unitId: btn.dataset.unit,
+        unlockedAt: serverTimestamp()
+      });
+      await loadTeacherPanel();
+    } catch (err) {
+      console.error("Erro ao liberar unidade:", err);
+      btn.disabled = false;
+      btn.textContent = "Erro";
+    }
   };
 
   elFilter.oninput = () => {
