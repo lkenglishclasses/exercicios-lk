@@ -1,1 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LK English Classes — Unit 7: Present Perfect 1</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --success-border: #10b981;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+      --error-border: #ef4444;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      padding: 28px;
+      border: 1px solid var(--border);
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+    }
+
+    h1 {
+      margin: 4px 0 6px;
+      font-size: 24px;
+      color: #0f172a;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .student-box {
+      margin-bottom: 24px;
+      padding: 16px;
+      background: #f1f5f9;
+      border-radius: 10px;
+    }
+
+    .student-box label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .student-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 28px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .question-card {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 14px;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .question-card.correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .question-card.incorrect {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+    }
+
+    .q-text {
+      font-size: 15px;
+      margin: 0 0 10px;
+      font-weight: 500;
+    }
+
+    .blank-input {
+      width: 100%;
+      max-width: 280px;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      background: #fff;
+      transition: all 0.15s;
+    }
+
+    .option-label:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .feedback {
+      margin-top: 10px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .question-card.correct .feedback {
+      display: block;
+      color: var(--success-text);
+    }
+
+    .question-card.incorrect .feedback {
+      display: block;
+      color: var(--error-text);
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 26px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .result-box {
+      display: none;
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 12px;
+      background: #eff6ff;
+      border: 2px solid var(--primary);
+      text-align: center;
+    }
+
+    .result-score {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 6px 0;
+    }
+
+    .result-msg {
+      font-size: 15px;
+      color: var(--text);
+      margin: 4px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">LK English Classes</div>
+      <h1>Unit 7 — Present Perfect 1</h1>
+      <p class="subtitle">Complete the exercises below and click <strong>Check Answers</strong> to see your score.</p>
+    </header>
+
+    <div class="student-box">
+      <label for="studentName">Student Name:</label>
+      <input type="text" id="studentName" placeholder="Type your full name..." />
+    </div>
+
+    <form id="quizForm">
+      <!-- PART 1 -->
+      <div class="section-title">Part 1: Complete with the Present Perfect (have/has + past participle)</div>
+
+      <div class="question-card" id="card-q1">
+        <p class="q-text">1. I can't find my keys. I ________________ them. <em>(lose)</em></p>
+        <input type="text" class="blank-input" id="q1" placeholder="e.g. have lost" autocomplete="off" />
+        <div class="feedback" id="fb-q1"></div>
+      </div>
+
+      <div class="question-card" id="card-q2">
+        <p class="q-text">2. He told me his name, but I ________________ it. <em>(forget)</em></p>
+        <input type="text" class="blank-input" id="q2" placeholder="Type your answer..." autocomplete="off" />
+        <div class="feedback" id="fb-q2"></div>
+      </div>
+
+      <div class="question-card" id="card-q3">
+        <p class="q-text">3. Ow! I ________________ my finger! <em>(cut)</em></p>
+        <input type="text" class="blank-input" id="q3" placeholder="Type your answer..." autocomplete="off" />
+        <div class="feedback" id="fb-q3"></div>
+      </div>
+
+      <div class="question-card" id="card-q4">
+        <p class="q-text">4. The road is closed. There ________________ an accident. <em>(be)</em></p>
+        <input type="text" class="blank-input" id="q4" placeholder="Type your answer..." autocomplete="off" />
+        <div class="feedback" id="fb-q4"></div>
+      </div>
+
+      <!-- PART 2 -->
+      <div class="section-title">Part 2: Choose <em>just</em>, <em>already</em>, or <em>yet</em></div>
+
+      <div class="question-card" id="card-q5">
+        <p class="q-text">5. "Are you hungry?" — "No, I've ________ had lunch."</p>
+        <div class="options">
+          <label class="option-label"><input type="radio" name="q5" value="just"> just</label>
+          <label class="option-label"><input type="radio" name="q5" value="yet"> yet</label>
+        </div>
+        <div class="feedback" id="fb-q5"></div>
+      </div>
+
+      <div class="question-card" id="card-q6">
+        <p class="q-text">6. Has it stopped raining ________?</p>
+        <div class="options">
+          <label class="option-label"><input type="radio" name="q6" value="already"> already</label>
+          <label class="option-label"><input type="radio" name="q6" value="just"> just</label>
+          <label class="option-label"><input type="radio" name="q6" value="yet"> yet</label>
+        </div>
+        <div class="feedback" id="fb-q6"></div>
+      </div>
+
+      <div class="question-card" id="card-q7">
+        <p class="q-text">7. "Don't forget to send the email." — "I've ________ sent it!"</p>
+        <div class="options">
+          <label class="option-label"><input type="radio" name="q7" value="already"> already</label>
+          <label class="option-label"><input type="radio" name="q7" value="yet"> yet</label>
+        </div>
+        <div class="feedback" id="fb-q7"></div>
+      </div>
+
+      <div class="question-card" id="card-q8">
+        <p class="q-text">8. I've written the message, but I haven't sent it ________.</p>
+        <div class="options">
+          <label class="option-label"><input type="radio" name="q8" value="just"> just</label>
+          <label class="option-label"><input type="radio" name="q8" value="already"> already</label>
+          <label class="option-label"><input type="radio" name="q8" value="yet"> yet</label>
+        </div>
+        <div class="feedback" id="fb-q8"></div>
+      </div>
+
+      <!-- PART 3 -->
+      <div class="section-title">Part 3: Choose <em>been</em> or <em>gone</em></div>
+
+      <div class="question-card" id="card-q9">
+        <p class="q-text">9. Sarah is on holiday. She has ________ to Italy. (She is there now.)</p>
+        <div class="options">
+          <label class="option-label"><input type="radio" name="q9" value="been"> been</label>
+          <label class="option-label"><input type="radio" name="q9" value="gone"> gone</label>
+        </div>
+        <div class="feedback" id="fb-q9"></div>
+      </div>
+
+      <div class="question-card" id="card-q10">
+        <p class="q-text">10. Hello! I've just ________ to the shops. I bought lots of things.</p>
+        <div class="options">
+          <label class="option-label"><input type="radio" name="q10" value="been"> been</label>
+          <label class="option-label"><input type="radio" name="q10" value="gone"> gone</label>
+        </div>
+        <div class="feedback" id="fb-q10"></div>
+      </div>
+
+      <div class="question-card" id="card-q11">
+        <p class="q-text">11. "Where's Tom?" — "He's ________ out. He'll be back in an hour."</p>
+        <div class="options">
+          <label class="option-label"><input type="radio" name="q11" value="been"> been</label>
+          <label class="option-label"><input type="radio" name="q11" value="gone"> gone</label>
+        </div>
+        <div class="feedback" id="fb-q11"></div>
+      </div>
+
+      <div class="question-card" id="card-q12">
+        <p class="q-text">12. Have you ever ________ to Guaratinguetá?</p>
+        <div class="options">
+          <label class="option-label"><input type="radio" name="q12" value="been"> been</label>
+          <label class="option-label"><input type="radio" name="q12" value="gone"> gone</label>
+        </div>
+        <div class="feedback" id="fb-q12"></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" onclick="gradeQuiz()">Check Answers</button>
+        <button type="button" class="btn-secondary" onclick="resetQuiz()">Try Again</button>
+      </div>
+    </form>
+
+    <div class="result-box" id="resultBox">
+      <div id="resultStudent"></div>
+      <div class="result-score" id="resultScore"></div>
+      <p class="result-msg" id="resultMsg"></p>
+    </div>
+  </div>
+
+  <script>
+    const answerKey = {
+      q1: {
+        type: "text",
+        accepted: ["have lost", "'ve lost", "’ve lost"],
+        display: "have lost (or 've lost)",
+        explanation: "Present Perfect = have + past participle of lose (lost)."
+      },
+      q2: {
+        type: "text",
+        accepted: ["have forgotten", "'ve forgotten", "’ve forgotten"],
+        display: "have forgotten (or 've forgotten)",
+        explanation: "Past participle of forget is 'forgotten'."
+      },
+      q3: {
+        type: "text",
+        accepted: ["have cut", "'ve cut", "’ve cut"],
+        display: "have cut (or 've cut)",
+        explanation: "Cut is irregular: cut – cut – cut."
+      },
+      q4: {
+        type: "text",
+        accepted: ["has been", "'s been", "’s been"],
+        display: "has been (or 's been)",
+        explanation: "Use 'has been' with a singular noun ('an accident')."
+      },
+      q5: {
+        type: "radio",
+        accepted: ["just"],
+        display: "just",
+        explanation: "Use 'just' for something that happened a short time ago."
+      },
+      q6: {
+        type: "radio",
+        accepted: ["yet"],
+        display: "yet",
+        explanation: "Use 'yet' at the end of questions and negative sentences."
+      },
+      q7: {
+        type: "radio",
+        accepted: ["already"],
+        display: "already",
+        explanation: "Use 'already' when something happened sooner than expected."
+      },
+      q8: {
+        type: "radio",
+        accepted: ["yet"],
+        display: "yet",
+        explanation: "Use 'yet' in negative sentences to mean 'until now'."
+      },
+      q9: {
+        type: "radio",
+        accepted: ["gone"],
+        display: "gone",
+        explanation: "'Has gone to' means she is still there (or on her way)."
+      },
+      q10: {
+        type: "radio",
+        accepted: ["been"],
+        display: "been",
+        explanation: "'Have been to' means you went and came back."
+      },
+      q11: {
+        type: "radio",
+        accepted: ["gone"],
+        display: "gone",
+        explanation: "He is not here right now, so use 'gone'."
+      },
+      q12: {
+        type: "radio",
+        accepted: ["been"],
+        display: "been",
+        explanation: "Use 'been to' to talk about life experiences / visiting a place."
+      }
+    };
+
+    function normalize(str) {
+      return str.trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function gradeQuiz() {
+      let score = 0;
+      const total = Object.keys(answerKey).length;
+
+      for (const [id, item] of Object.entries(answerKey)) {
+        const card = document.getElementById(`card-${id}`);
+        const fb = document.getElementById(`fb-${id}`);
+        let userAnswer = "";
+
+        if (item.type === "text") {
+          userAnswer = normalize(document.getElementById(id).value);
+        } else {
+          const selected = document.querySelector(`input[name="${id}"]:checked`);
+          userAnswer = selected ? selected.value : "";
+        }
+
+        const isCorrect = item.accepted.includes(userAnswer);
+        card.classList.remove("correct", "incorrect");
+
+        if (isCorrect) {
+          score++;
+          card.classList.add("correct");
+          fb.innerHTML = `<strong>Correct!</strong> ${item.explanation}`;
+        } else {
+          card.classList.add("incorrect");
+          fb.innerHTML = `<strong>Incorrect.</strong> Correct answer: <strong>${item.display}</strong>. ${item.explanation}`;
+        }
+      }
+
+      const pct = Math.round((score / total) * 100);
+      const name = document.getElementById("studentName").value.trim() || "Student";
+      const resultBox = document.getElementById("resultBox");
+
+      document.getElementById("resultStudent").innerHTML = `<strong>${name}</strong> — Unit 7 Result`;
+      document.getElementById("resultScore").textContent = `${score} / ${total} (${pct}%)`;
+
+      let msg = "Keep practicing! Review the explanations above and try again.";
+      if (pct === 100) msg = "Excellent work! You mastered Unit 7!";
+      else if (pct >= 80) msg = "Great job! Just a few small details to review.";
+      else if (pct >= 60) msg = "Good effort! Check the highlighted explanations to improve.";
+
+      document.getElementById("resultMsg").textContent = msg;
+      resultBox.style.display = "block";
+      resultBox.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetQuiz() {
+      document.getElementById("quizForm").reset();
+      document.getElementById("resultBox").style.display = "none";
+      for (const id of Object.keys(answerKey)) {
+        document.getElementById(`card-${id}`).classList.remove("correct", "incorrect");
+        document.getElementById(`fb-${id}`).innerHTML = "";
+      }
+    }
+  </script>
+</body>
+</html>
