@@ -13487,6 +13487,9 @@
       document.getElementById("resultMsg").textContent = msg;
       resultBox.style.display = "block";
       resultBox.scrollIntoView({ behavior: "smooth" });
+ resultBox.scrollIntoView({ behavior: "smooth" });
+  if (window.lkSaveScore) window.lkSaveScore(currentUnit.id, currentUnit.number, currentUnit.title, score, total);
+}
     }
 
     function resetQuiz() {
@@ -13502,4 +13505,313 @@
     renderHome();
   </script>
 </body>
+  <!-- === LK ENGLISH CLASSES: FIREBASE AUTH & SCORES === -->
+<style>
+  #lk-topbar {
+    position: sticky; top: 0; z-index: 9990;
+    background: #1e293b; color: #fff; padding: 10px 18px;
+    display: none; align-items: center; justify-content: space-between;
+    font-family: system-ui, -apple-system, sans-serif; font-size: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  #lk-topbar .lk-actions { display: flex; gap: 10px; align-items: center; }
+  #lk-topbar button {
+    border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer;
+    font-weight: 600; font-size: 13px;
+  }
+  #lk-btn-teacher { background: #f59e0b; color: #111; display: none; }
+  #lk-btn-logout { background: #ef4444; color: #fff; }
+
+  #lk-auth-overlay, #lk-teacher-modal {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    font-family: system-ui, -apple-system, sans-serif; padding: 16px;
+  }
+  #lk-teacher-modal { display: none; }
+  .lk-card {
+    background: #fff; color: #0f172a; border-radius: 12px;
+    width: 100%; max-width: 400px; padding: 28px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  }
+  .lk-card h2 { margin: 0 0 6px; font-size: 22px; text-align: center; }
+  .lk-card p.lk-sub { margin: 0 0 18px; font-size: 14px; color: #64748b; text-align: center; }
+  .lk-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .lk-tabs button {
+    flex: 1; padding: 8px; border: 1px solid #cbd5e1; background: #f8fafc;
+    border-radius: 6px; cursor: pointer; font-weight: 600; color: #475569;
+  }
+  .lk-tabs button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .lk-input {
+    width: 100%; box-sizing: border-box; padding: 10px 12px; margin-bottom: 12px;
+    border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+  }
+  .lk-btn-primary {
+    width: 100%; padding: 11px; border: none; border-radius: 8px;
+    background: #2563eb; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer;
+  }
+  .lk-btn-google {
+    width: 100%; padding: 10px; margin-top: 10px; border: 1px solid #cbd5e1;
+    border-radius: 8px; background: #fff; color: #0f172a; font-weight: 600;
+    font-size: 14px; cursor: pointer;
+  }
+  .lk-msg { font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; color: #dc2626; }
+  .lk-link { display: block; text-align: center; margin-top: 10px; font-size: 13px; color: #2563eb; cursor: pointer; text-decoration: underline; }
+
+  .lk-teacher-box {
+    background: #fff; color: #0f172a; border-radius: 12px;
+    width: 100%; max-width: 900px; max-height: 85vh; display: flex; flex-direction: column;
+    padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  }
+  .lk-teacher-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+  .lk-teacher-table-wrap { overflow-y: auto; flex: 1; border: 1px solid #e2e8f0; border-radius: 8px; }
+  .lk-teacher-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .lk-teacher-table th, .lk-teacher-table td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  .lk-teacher-table th { background: #f1f5f9; position: sticky; top: 0; }
+</style>
+
+<div id="lk-topbar">
+  <span id="lk-user-info">Carregando...</span>
+  <div class="lk-actions">
+    <button id="lk-btn-teacher">Painel do Professor</button>
+    <button id="lk-btn-logout">Sair</button>
+  </div>
+</div>
+
+<div id="lk-auth-overlay">
+  <div class="lk-card">
+    <h2>LK English Classes</h2>
+    <p class="lk-sub">Entre para fazer os exercícios e salvar suas notas</p>
+    <div class="lk-tabs">
+      <button id="lk-tab-login" class="active">Entrar</button>
+      <button id="lk-tab-signup">Criar conta</button>
+    </div>
+    <input id="lk-name" class="lk-input" type="text" placeholder="Seu nome completo" style="display:none;">
+    <input id="lk-email" class="lk-input" type="email" placeholder="Seu e-mail">
+    <input id="lk-pass" class="lk-input" type="password" placeholder="Sua senha (mín. 6 caracteres)">
+    <button id="lk-btn-submit" class="lk-btn-primary">Entrar</button>
+    <button id="lk-btn-google" class="lk-btn-google">Entrar com Google</button>
+    <span id="lk-btn-reset" class="lk-link">Esqueci minha senha</span>
+    <div id="lk-auth-msg" class="lk-msg"></div>
+  </div>
+</div>
+
+<div id="lk-teacher-modal">
+  <div class="lk-teacher-box">
+    <div class="lk-teacher-header">
+      <h2 style="margin:0;">Painel do Professor — Notas dos Alunos</h2>
+      <div style="display:flex; gap:8px;">
+        <input id="lk-filter" class="lk-input" style="margin:0; width:220px;" placeholder="Filtrar aluno ou unidade...">
+        <button id="lk-btn-csv" style="background:#10b981; color:#fff; border:none; border-radius:6px; padding:8px 12px; cursor:pointer; font-weight:600;">Exportar CSV</button>
+        <button id="lk-btn-close-teacher" style="background:#64748b; color:#fff; border:none; border-radius:6px; padding:8px 12px; cursor:pointer; font-weight:600;">Fechar</button>
+      </div>
+    </div>
+    <div class="lk-teacher-table-wrap">
+      <table class="lk-teacher-table">
+        <thead>
+          <tr><th>Aluno</th><th>E-mail</th><th>Unidade</th><th>Nota</th><th>Data</th></tr>
+        </thead>
+        <tbody id="lk-teacher-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+    createUserWithEmailAndPassword, updateProfile, signOut,
+    GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const TEACHER_EMAIL = "teacher@lkenglishclasses.com.br";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAV4hkGKbHSPvtnz5Ebh6ulexWQS5QlNMg",
+    authDomain: "exercicios-lk.firebaseapp.com",
+    projectId: "exercicios-lk",
+    storageBucket: "exercicios-lk.firebasestorage.app",
+    messagingSenderId: "88380026177",
+    appId: "1:88380026177:web:a9b8474dede03f343d85c0"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Move topbar para o topo do body
+  document.body.prepend(document.getElementById("lk-topbar"));
+
+  let isSignup = false;
+  let allScoresCache = [];
+
+  const elOverlay = document.getElementById("lk-auth-overlay");
+  const elTopbar = document.getElementById("lk-topbar");
+  const elUserInfo = document.getElementById("lk-user-info");
+  const elBtnTeacher = document.getElementById("lk-btn-teacher");
+  const elMsg = document.getElementById("lk-auth-msg");
+  const elName = document.getElementById("lk-name");
+  const elEmail = document.getElementById("lk-email");
+  const elPass = document.getElementById("lk-pass");
+  const elBtnSubmit = document.getElementById("lk-btn-submit");
+
+  document.getElementById("lk-tab-login").onclick = () => {
+    isSignup = false;
+    elName.style.display = "none";
+    elBtnSubmit.textContent = "Entrar";
+    document.getElementById("lk-tab-login").classList.add("active");
+    document.getElementById("lk-tab-signup").classList.remove("active");
+    elMsg.textContent = "";
+  };
+
+  document.getElementById("lk-tab-signup").onclick = () => {
+    isSignup = true;
+    elName.style.display = "block";
+    elBtnSubmit.textContent = "Criar conta";
+    document.getElementById("lk-tab-signup").classList.add("active");
+    document.getElementById("lk-tab-login").classList.remove("active");
+    elMsg.textContent = "";
+  };
+
+  elBtnSubmit.onclick = async () => {
+    elMsg.style.color = "#dc2626";
+    elMsg.textContent = "";
+    const email = elEmail.value.trim();
+    const pass = elPass.value;
+    const name = elName.value.trim();
+    try {
+      if (isSignup) {
+        if (!name) { elMsg.textContent = "Digite seu nome completo."; return; }
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        await updateProfile(cred.user, { displayName: name });
+        elUserInfo.textContent = `Aluno(a): ${name} (${email})`;
+      } else {
+        await signInWithEmailAndPassword(auth, email, pass);
+      }
+    } catch (e) {
+      elMsg.textContent = "Erro: verifique e-mail e senha (" + e.code + ")";
+    }
+  };
+
+  document.getElementById("lk-btn-google").onclick = async () => {
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (e) {
+      elMsg.textContent = "Erro no login Google: " + e.code;
+    }
+  };
+
+  document.getElementById("lk-btn-reset").onclick = async () => {
+    const email = elEmail.value.trim();
+    if (!email) { elMsg.textContent = "Digite seu e-mail acima primeiro."; return; }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      elMsg.style.color = "#16a34a";
+      elMsg.textContent = "Link de redefinição enviado para seu e-mail!";
+    } catch (e) {
+      elMsg.textContent = "Erro ao enviar e-mail: " + e.code;
+    }
+  };
+
+  document.getElementById("lk-btn-logout").onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      elOverlay.style.display = "none";
+      elTopbar.style.display = "flex";
+      const label = user.displayName || user.email;
+      elUserInfo.textContent = `Olá, ${label}`;
+      elBtnTeacher.style.display = (user.email === TEACHER_EMAIL) ? "inline-block" : "none";
+    } else {
+      elOverlay.style.display = "flex";
+      elTopbar.style.display = "none";
+      elBtnTeacher.style.display = "none";
+    }
+  });
+
+  // Função global para salvar a nota quando o aluno corrige uma unidade
+  window.lkSaveScore = async (unitId, unitNumber, unitTitle, score, total) => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const percent = Math.round((score / total) * 100);
+    try {
+      await addDoc(collection(db, "scores"), {
+        uid: user.uid,
+        studentName: user.displayName || "Sem nome",
+        studentEmail: user.email,
+        unitId,
+        unitNumber,
+        unitTitle,
+        score,
+        total,
+        percent,
+        createdAt: serverTimestamp()
+      });
+      console.log("Nota salva no Firebase:", unitNumber, score + "/" + total);
+    } catch (e) {
+      console.error("Erro ao salvar nota:", e);
+    }
+  };
+
+  // Painel do Professor
+  const elModal = document.getElementById("lk-teacher-modal");
+  const elTbody = document.getElementById("lk-teacher-tbody");
+  const elFilter = document.getElementById("lk-filter");
+
+  function renderTable(rows) {
+    elTbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.studentName}</td>
+        <td>${r.studentEmail}</td>
+        <td><strong>${r.unitNumber}</strong> — ${r.unitTitle}</td>
+        <td><strong>${r.score}/${r.total}</strong> (${r.percent}%)</td>
+        <td>${r.dateStr}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b;">Nenhuma nota registrada ainda.</td></tr>`;
+  }
+
+  elBtnTeacher.onclick = async () => {
+    elModal.style.display = "flex";
+    elTbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Carregando notas...</td></tr>`;
+    const q = query(collection(db, "scores"), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    allScoresCache = snap.docs.map(d => {
+      const data = d.data();
+      const dt = data.createdAt ? data.createdAt.toDate().toLocaleString("pt-BR") : "-";
+      return { ...data, dateStr: dt };
+    });
+    renderTable(allScoresCache);
+  };
+
+  elFilter.oninput = () => {
+    const term = elFilter.value.toLowerCase();
+    renderTable(allScoresCache.filter(r =>
+      (r.studentName || "").toLowerCase().includes(term) ||
+      (r.studentEmail || "").toLowerCase().includes(term) ||
+      (r.unitNumber || "").toLowerCase().includes(term) ||
+      (r.unitTitle || "").toLowerCase().includes(term)
+    ));
+  };
+
+  document.getElementById("lk-btn-csv").onclick = () => {
+    const header = "Aluno,Email,Unidade,Titulo,Acertos,Total,Porcentagem,Data\n";
+    const csv = header + allScoresCache.map(r =>
+      `"${r.studentName}","${r.studentEmail}","${r.unitNumber}","${r.unitTitle}",${r.score},${r.total},${r.percent}%,"${r.dateStr}"`
+    ).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "notas-lk-english.csv";
+    a.click();
+  };
+
+  document.getElementById("lk-btn-close-teacher").onclick = () => {
+    elModal.style.display = "none";
+  };
+</script>
+<!-- === FIM FIREBASE === -->
 </html>
