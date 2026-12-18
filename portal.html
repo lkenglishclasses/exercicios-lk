@@ -83,12 +83,49 @@
       overflow: hidden;
       margin: 0 auto 14px;
     }
-    }
-    .topbar-right {
-      display: flex;
-      align-items: center;
+    .mat-shortcuts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 12px;
+      margin-top: 14px;
     }
+    .mat-shortcut {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fafbfd;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s, transform 0.08s;
+    }
+    .mat-shortcut:hover {
+      border-color: var(--primary);
+      background: #f0f4fc;
+      transform: translateY(-1px);
+    }
+    .mat-shortcut-icon { font-size: 1.35rem; line-height: 1; }
+    .mat-shortcut-title { font-weight: 800; font-size: 0.94rem; color: var(--primary); }
+    .mat-shortcut-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+    .cefr-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .cefr-A1 { background: #4ab3a3; color: #ffffff; }
+    .cefr-A2 { background: #1b9973; color: #ffffff; }
+    .cefr-B1 { background: #f5c00b; color: #473600; }
+    .cefr-B2 { background: #ee7812; color: #ffffff; }
+    .cefr-C1 { background: #c61d60; color: #ffffff; }
+    .cefr-C2 { background: #6a429a; color: #ffffff; }
+    .topbar-right {
     .user-chip {
       font-size: 0.88rem;
       color: var(--muted);
@@ -609,7 +646,7 @@
       }
       .nav-btn { width: auto; margin-bottom: 0; padding: 9px 13px; font-size: 0.86rem; }
       .nav-divider { display: none; }
-      .grid-2, .grid-stats, .field-row, .kv-grid { grid-template-columns: 1fr; }
+      .grid-2, .grid-stats, .field-row, .kv-grid, .mat-shortcuts { grid-template-columns: 1fr; }
       .user-chip { display: none; }
     }
 
@@ -654,8 +691,9 @@
   <!-- Login -->
   <main id="viewLogin" class="auth-wrap hidden">
     <div class="auth-card">
-      <h1>Acesse seu portal</h1>
-      <p>Use o mesmo e-mail e senha cadastrados na plataforma de exercícios.</p>
+      <div class="lk-logo-login"><img class="lk-logo-img" src="./logo-lk.jpg" alt="LK English Classes" /></div>
+      <h1 style="text-align:center;">Acesse seu portal</h1>
+      <p style="text-align:center;">Use o mesmo e-mail e senha cadastrados na plataforma de exercícios.</p>
       <div id="loginError" class="alert alert-bad hidden"></div>
       <div id="loginMsg" class="alert alert-ok hidden"></div>
       <form id="loginForm">
@@ -812,6 +850,10 @@
       <div class="nav-divider"></div>
       <a id="sideExercisesLink" class="nav-btn" href="./index.html">📘 Exercícios / Homework</a>
       <a class="nav-btn" href="./nivelamento.html">📝 Leveling Test</a>
+      <div class="nav-divider"></div>
+      <a class="nav-btn student-mat-link" href="./materiais.html?aba=gramatica">📚 Livros de Gramática</a>
+      <a class="nav-btn student-mat-link" href="./materiais.html?aba=conversacao">💬 Aulas de Conversação</a>
+      <a class="nav-btn student-mat-link" href="./materiais.html?aba=leitura">📖 Textos e Leitura</a>
     </aside>
 
     <section>
@@ -849,7 +891,30 @@
             <button id="sdGoAccountBtn" class="btn" type="button">Ver meus dados e agenda</button>
           </div>
         </div>
-
+<div class="card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+            <h3 style="margin-bottom:0;">Biblioteca de Materiais</h3>
+            <span id="sdCefrBadge" class="badge badge-neutral">Nível a definir</span>
+          </div>
+          <p class="card-sub" style="margin-bottom:0;">Acesse seus livros, aulas de conversação e leituras direto no Google Drive.</p>
+          <div class="mat-shortcuts">
+            <a class="mat-shortcut student-mat-link" href="./materiais.html?aba=gramatica">
+              <span class="mat-shortcut-icon">📚</span>
+              <span class="mat-shortcut-title">Livros de Gramática</span>
+              <span class="mat-shortcut-desc">Material didático liberado conforme seu nível CEFR.</span>
+            </a>
+            <a class="mat-shortcut student-mat-link" href="./materiais.html?aba=conversacao">
+              <span class="mat-shortcut-icon">💬</span>
+              <span class="mat-shortcut-title">Aulas de Conversação</span>
+              <span class="mat-shortcut-desc">Temas, slides e tópicos para prática em aula.</span>
+            </a>
+            <a class="mat-shortcut student-mat-link" href="./materiais.html?aba=leitura">
+              <span class="mat-shortcut-icon">📖</span>
+              <span class="mat-shortcut-title">Textos e Leitura</span>
+              <span class="mat-shortcut-desc">Artigos, contos e livros recomendados para leitura.</span>
+            </a>
+          </div>
+        </div>
         <div class="card">
           <h3>Seus horários marcados</h3>
           <div id="sdAvailSummary" style="font-size:0.92rem; color:var(--muted);">Nenhum horário marcado ainda.</div>
@@ -988,7 +1053,9 @@
             <button id="btnPrintTerms" class="btn btn-sm" type="button" style="margin-left:auto;">Imprimir / Salvar PDF</button>
           </div>
           <ul id="stTermsList" class="terms-list"></ul>
-          <div class="alert alert-info" style="margin-top:16px; margin-bottom:0;">
+          <<div class="alert alert-info" style="margin-top:16px; margin-bottom:0;">
+            <strong>Leveling Test:</strong> acompanhe o status ou o resultado liberado diretamente na página do <a href="./nivelamento.html" style="color:var(--primary); font-weight:700;">Placement Test</a>.
+          </div>
             <strong>Leveling Test:</strong> em breve você também poderá visualizar o resultado do seu teste de nivelamento aqui.
           </div>
         </div>
