@@ -371,9 +371,14 @@
         <label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
           <input id="chkPdfDetail" type="checkbox" /> Incluir respostas detalhadas no PDF
         </label>
+        <label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+          <input id="chkShowScoreStudent" type="checkbox" checked /> Mostrar nota (%) ao aluno
+        </label>
         <button id="btnResetSub" class="btn btn-sm btn-danger" type="button">Liberar nova tentativa</button>
         <button id="btnPrintPdf" class="btn btn-sm" type="button">Imprimir / Salvar PDF</button>
-        <button id="btnSaveResult" class="btn btn-primary btn-sm" type="button">Salvar Correção</button>
+        <button id="btnSaveResult" class="btn btn-sm" type="button">Salvar Rascunho</button>
+        <button id="btnPublishResult" class="btn btn-primary btn-sm" type="button">Liberar para o aluno</button>
+        <button id="btnUnpublishResult" class="btn btn-sm btn-danger hidden" type="button">Ocultar do aluno</button>
       </div>
     </div>
 
@@ -949,9 +954,11 @@ function formatDuration(totalSec) {
         const name = p ? `${p.firstName || ""} ${p.lastName || ""}`.trim() : (s.studentName || s.email);
         const dt = s.submittedAt?.toDate ? s.submittedAt.toDate().toLocaleString("pt-BR") : "—";
         const res = resultsMap[s.uid];
-        const statusBadge = res
-          ? `<span class="badge badge-ok">Corrigido</span>`
-          : `<span class="badge badge-warn">Pendente</span>`;
+        const statusBadge = res?.published
+          ? `<span class="badge badge-ok">Liberado</span>`
+          : res
+            ? `<span class="badge badge-neutral">Rascunho</span>`
+            : `<span class="badge badge-warn">Pendente</span>`;
         return `
           <tr>
             <td><strong>${esc(name)}</strong><br><span style="font-size:0.8rem;color:var(--muted);">${esc(s.email)}</span></td>
@@ -991,7 +998,9 @@ function formatDuration(totalSec) {
       $("inpStartUnit").value = saved?.startUnit || autoDiag.startLabel;
       $("inpReviewUnits").value = saved?.reviewUnits || autoDiag.reviewUnits.join(", ");
       $("inpNotes").value = saved?.notes || "";
-
+      $("chkShowScoreStudent").checked = saved?.showScore !== false;
+      $("btnUnpublishResult").classList.toggle("hidden", !saved?.published);
+      $("btnPublishResult").textContent = saved?.published ? "Atualizar resultado liberado" : "Liberar para o aluno";
       renderItems();
       updateDiagnosisUI();
       setOnlyView("viewDetail");
@@ -1048,40 +1057,121 @@ function formatDuration(totalSec) {
       showToast("Sugestão automática aplicada!");
     });
 
+    function buildResultPayload(publishedFlag) {
+      const diag = computeDiagnosis(currentGrades);
+      const bandSummary = diag.bandStats
+        .filter((b) => b.graded > 0)
+        .map((b) => ({
+          label: b.label,
+          score: b.score,
+          graded: b.graded,
+          pct: Math.round((b.score / b.graded) * 100)
+        }));
+      return {
+        draft: {
+          uid: activeSub.uid,
+          email: activeSub.email,
+          grades: currentGrades,
+          score: diag.totalScore,
+          gradedCount: diag.totalGraded,
+          percent: diag.pctTotal,
+          startUnit: $("inpStartUnit").value.trim() || diag.startLabel,
+          reviewUnits: $("inpReviewUnits").value.trim(),
+          notes: $("inpNotes").value.trim(),
+          showScore: $("chkShowScoreStudent").checked,
+          published: publishedFlag,
+          reviewedAt: serverTimestamp()
+        },
+        publicSummary: {
+          uid: activeSub.uid,
+          startUnit: $("inpStartUnit").value.trim() || diag.startLabel,
+          reviewUnits: $("inpReviewUnits").value.trim(),
+          notes: $("inpNotes").value.trim(),
+          showScore: $("chkShowScoreStudent").checked,
+          score: diag.totalScore,
+          gradedCount: diag.totalGraded,
+          percent: diag.pctTotal,
+          bandSummary,
+          publishedAt: serverTimestamp()
+        }
+      };
+    }
+
     $("btnSaveResult").addEventListener("click", async () => {
       if (!activeSub) return;
       $("btnSaveResult").disabled = true;
-      const diag = computeDiagnosis(currentGrades);
-      const payload = {
-        uid: activeSub.uid,
-        email: activeSub.email,
-        grades: currentGrades,
-        score: diag.totalScore,
-        gradedCount: diag.totalGraded,
-        percent: diag.pctTotal,
-        startUnit: $("inpStartUnit").value.trim() || diag.startLabel,
-        reviewUnits: $("inpReviewUnits").value.trim(),
-        notes: $("inpNotes").value.trim(),
-        reviewedAt: serverTimestamp()
-      };
+      const keepPublished = Boolean(resultsMap[activeSub.uid]?.published);
+      const { draft } = buildResultPayload(keepPublished);
       try {
-        await setDoc(doc(db, "levelingResults", activeSub.uid), payload);
-        resultsMap[activeSub.uid] = payload;
-        showToast("Correção salva no Firestore!");
+        await setDoc(doc(db, "levelingResults", activeSub.uid), draft, { merge: true });
+        resultsMap[activeSub.uid] = { ...resultsMap[activeSub.uid], ...draft };
+        showToast(keepPublished ? "Rascunho salvo (clique em Atualizar resultado liberado para refletir ao aluno)." : "Rascunho salvo! O aluno ainda não vê o resultado.");
       } catch (err) {
         console.error(err);
-        alert("Erro ao salvar correção.");
+        alert("Erro ao salvar rascunho.");
       } finally {
         $("btnSaveResult").disabled = false;
       }
     });
 
+    $("btnPublishResult").addEventListener("click", async () => {
+      if (!activeSub) return;
+      const skipped = ALL_KEY_ITEMS.filter((it) => (currentGrades[it.id] ?? "skip") === "skip").length;
+      const msg = skipped > 0
+        ? `Ainda existem ${skipped} item(ns) marcados como "— Ignorar" (não entram na nota nem no diagnóstico).\n\nDeseja liberar o resultado para o aluno mesmo assim?`
+        : "Salvar a correção e liberar este resultado na página do Placement Test do aluno?";
+      if (!confirm(msg)) return;
+
+      $("btnPublishResult").disabled = true;
+      const { draft, publicSummary } = buildResultPayload(true);
+      try {
+        await Promise.all([
+          setDoc(doc(db, "levelingResults", activeSub.uid), draft, { merge: true }),
+          setDoc(doc(db, "levelingPublished", activeSub.uid), publicSummary)
+        ]);
+        resultsMap[activeSub.uid] = { ...resultsMap[activeSub.uid], ...draft };
+        $("btnUnpublishResult").classList.remove("hidden");
+        $("btnPublishResult").textContent = "Atualizar resultado liberado";
+        showToast("Resultado liberado para o aluno!");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao liberar resultado. Confira se a regra de levelingPublished foi publicada no Firestore.");
+      } finally {
+        $("btnPublishResult").disabled = false;
+      }
+    });
+
+    $("btnUnpublishResult").addEventListener("click", async () => {
+      if (!activeSub) return;
+      if (!confirm("Ocultar o resultado do aluno? Ele voltará a ver a mensagem de teste em revisão.")) return;
+      $("btnUnpublishResult").disabled = true;
+      try {
+        await Promise.all([
+          deleteDoc(doc(db, "levelingPublished", activeSub.uid)),
+          setDoc(doc(db, "levelingResults", activeSub.uid), { published: false }, { merge: true })
+        ]);
+        if (resultsMap[activeSub.uid]) resultsMap[activeSub.uid].published = false;
+        $("btnUnpublishResult").classList.add("hidden");
+        $("btnPublishResult").textContent = "Liberar para o aluno";
+        showToast("Resultado ocultado do aluno.");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao ocultar resultado.");
+      } finally {
+        $("btnUnpublishResult").disabled = false;
+      }
+    });
+
     $("btnResetSub").addEventListener("click", async () => {
       if (!activeSub) return;
-      const ok = confirm("Tem certeza? Isso apagará o envio atual deste aluno para que ele possa refazer o Placement Test.");
+      const ok = confirm("Tem certeza? Isso apagará o envio, o rascunho de correção e qualquer resultado liberado deste aluno para que ele refaça o Placement Test.");
       if (!ok) return;
       try {
-        await deleteDoc(doc(db, "levelingSubmissions", activeSub.uid));
+        await Promise.all([
+          deleteDoc(doc(db, "levelingSubmissions", activeSub.uid)),
+          deleteDoc(doc(db, "levelingPublished", activeSub.uid)),
+          deleteDoc(doc(db, "levelingResults", activeSub.uid))
+        ]);
         showToast("Nova tentativa liberada!");
         await loadAllData();
         setOnlyView("viewList");
@@ -1090,7 +1180,6 @@ function formatDuration(totalSec) {
         alert("Erro ao liberar nova tentativa.");
       }
     });
-
     $("btnPrintPdf").addEventListener("click", () => {
       if (!activeSub) return;
       const diag = computeDiagnosis(currentGrades);
