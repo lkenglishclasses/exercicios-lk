@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LK English Classes — Portal</title>
+  <link rel="icon" type="image/jpeg" href="./logo-lk.jpg" />
   <style>
     :root {
       --bg: #f6f7fa;
@@ -60,17 +61,28 @@
       text-decoration: none;
     }
     .brand-badge {
-      width: 38px;
-      height: 38px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      background: #fff8d6;
-      border: 2px solid var(--primary);
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-size: 0.9rem;
-      color: var(--primary);
+      overflow: hidden;
       flex-shrink: 0;
+      display: block;
+    }
+    .brand-badge img,
+    .lk-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.07);
+      display: block;
+    }
+    .lk-logo-login {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      overflow: hidden;
+      margin: 0 auto 14px;
+    }
     }
     .topbar-right {
       display: flex;
