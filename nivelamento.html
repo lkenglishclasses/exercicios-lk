@@ -308,6 +308,39 @@
       .inline-blank { width: 112px; }
       .inline-blank.wide { width: 100%; margin: 4px 0; }
     }
+    .lk-timer {
+      position: fixed;
+      top: 78px;
+      right: 18px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(20, 44, 92, 0.94);
+      color: #ffffff;
+      border: 2px solid var(--accent);
+      font-size: 0.86rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      box-shadow: 0 6px 18px rgba(20, 44, 92, 0.22);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      user-select: none;
+    }
+    @media (max-width: 600px) {
+      .lk-timer {
+        top: 74px;
+        right: 12px;
+        padding: 5px 11px;
+        font-size: 0.8rem;
+      }
+    }
+    @media print {
+      .lk-timer { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -400,7 +433,13 @@
       <button id="btnFinish" class="btn btn-primary hidden" type="button">Finalizar e Enviar</button>
     </div>
   </main>
-
+<div id="testTimer" class="lk-timer hidden" title="Tempo decorrido no Placement Test" aria-live="off">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M12 7v5l3 2"></path>
+    </svg>
+    <span id="testTimerValue">00:00</span>
+  </div>
   <div id="confirmModal" class="modal-backdrop hidden">
     <div class="modal">
       <h2>Confirmar envio definitivo?</h2>
@@ -767,7 +806,55 @@
     let currentUser = null;
     let currentStep = 0;
     let answers = {};
+let timerInterval = null;
+    let testStartedAt = null;
+    let lastDurationSeconds = 0;
 
+    function timerKey(uid) { return `lk_placement_timer_${uid}`; }
+
+    function formatDuration(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+    }
+
+    function getElapsedSeconds() {
+      if (!testStartedAt) return lastDurationSeconds;
+      return Math.max(0, Math.floor((Date.now() - testStartedAt) / 1000));
+    }
+
+    function startTimer(uid) {
+      stopTimer();
+      try {
+        const saved = Number(localStorage.getItem(timerKey(uid)));
+        if (saved && !isNaN(saved) && saved <= Date.now()) {
+          testStartedAt = saved;
+        } else {
+          testStartedAt = Date.now();
+          localStorage.setItem(timerKey(uid), String(testStartedAt));
+        }
+      } catch {
+        testStartedAt = Date.now();
+      }
+      const tick = () => {
+        lastDurationSeconds = getElapsedSeconds();
+        $("testTimerValue").textContent = formatDuration(lastDurationSeconds);
+      };
+      tick();
+      $("testTimer").classList.remove("hidden");
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      $("testTimer").classList.add("hidden");
+    }
     const $ = (id) => document.getElementById(id);
 
     function esc(str) {
@@ -815,6 +902,8 @@
       ["viewLoading", "viewLogin", "viewTeacherNotice", "viewInactive", "viewSubmitted", "viewTest"].forEach((v) => {
         $(v).classList.toggle("hidden", v !== id);
       });
+      if (id !== "viewTest") stopTimer();
+  
     }
 
     function renderStepDots() {
@@ -971,6 +1060,9 @@
         }
       } catch {}
 
+     const durationSeconds = getElapsedSeconds();
+      const startedAtIso = testStartedAt ? new Date(testStartedAt).toISOString() : "";
+
       try {
         await setDoc(doc(db, "levelingSubmissions", currentUser.uid), {
           uid: currentUser.uid,
@@ -980,10 +1072,18 @@
           answers,
           answeredCount: countAnswered(),
           totalItems: ALL_ITEMS.length,
+          durationSeconds,
+          startedAtIso,
           submittedAt: serverTimestamp()
         });
-        try { localStorage.removeItem(draftKey(currentUser.uid)); } catch {}
-        $("submittedMeta").textContent = `Enviado por ${currentUser.email} agora.`;
+        try {
+          localStorage.removeItem(draftKey(currentUser.uid));
+          localStorage.removeItem(timerKey(currentUser.uid));
+        } catch {}
+        lastDurationSeconds = durationSeconds;
+        testStartedAt = null;
+        stopTimer();
+        $("submittedMeta").textContent = `Enviado por ${currentUser.email} • Tempo de realização: ${formatDuration(durationSeconds)}.`;
         setOnlyView("viewSubmitted");
       } catch (err) {
         console.error(err);
@@ -1030,12 +1130,25 @@
         }
       } catch {}
       try {
+        try {
         const subSnap = await getDoc(doc(db, "levelingSubmissions", user.uid));
         if (subSnap.exists()) {
-          const ts = subSnap.data().submittedAt;
+          const subData = subSnap.data();
+          const ts = subData.submittedAt;
           const dt = ts && typeof ts.toDate === "function" ? ts.toDate().toLocaleString("pt-BR") : "registrado";
-          $("submittedMeta").textContent = `Envio registrado em: ${dt}.`;
+          const dur = typeof subData.durationSeconds === "number" ? ` • Duração: ${formatDuration(subData.durationSeconds)}` : "";
+          $("submittedMeta").textContent = `Envio registrado em: ${dt}${dur}.`;
           setOnlyView("viewSubmitted");
+          return;
+        }
+      } catch (err) {
+        console.error(err);
+      }
+      loadDraft(user.uid);
+      currentStep = 0;
+      renderStep();
+      setOnlyView("viewTest");
+      startTimer(user.uid);
           return;
         }
       } catch (err) {
