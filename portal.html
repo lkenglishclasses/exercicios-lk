@@ -1070,6 +1070,8 @@
       <div class="nav-divider"></div>
       <a class="nav-btn" href="./index.html">📘 Notas e Liberações</a>
       <a class="nav-btn" href="./nivelamento-professor.html">📝 Leveling Tests</a>
+      <a class="nav-btn" href="./alunos.html">🗂️ Cadastro / CSV</a>
+      <a class="nav-btn" href="./materiais-professor.html">📚 Gerenciar Materiais</a>
     </aside>
 
     <section>
@@ -1211,6 +1213,14 @@
 
     const TEACHER_EMAIL = "teacher@lkenglishclasses.com.br";
     const TERMS_VERSION = "v1-2026";
+    const CEFR_NAMES = {
+      A1: "Beginner",
+      A2: "Elementary",
+      B1: "Intermediate",
+      B2: "Upper Intermediate",
+      C1: "Advanced",
+      C2: "Mastery"
+    };
     // Mude para true se quiser bloquear o botão de Exercícios para alunos "Congelados / Pausados"
     const PAUSED_BLOCKS_EXERCISES = false;
 
@@ -1268,6 +1278,7 @@
 
     let currentUser = null;
     let currentProfile = null;
+    let currentCefrLevel = "";
     let allStudents = [];
     let selectedStudentUid = null;
 
@@ -1407,6 +1418,11 @@
 
       if (!user) {
         currentProfile = null;
+        } else {
+          currentProfile = snap.data();
+          renderStudentPortal();
+          setOnlyView("viewStudent");
+        }
         setOnlyView("viewLogin");
         return;
       }
