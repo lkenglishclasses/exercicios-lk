@@ -187,6 +187,8 @@
     .badge-active { background: var(--ok-bg); color: var(--ok-text); }
     .badge-paused { background: var(--warn-bg); color: var(--warn-text); }
     .badge-inactive { background: var(--bad-bg); color: var(--bad-text); }
+    .badge-pending { background: #fff3cd; color: #7a4f01; }
+    .badge-placement { background: #e8eefb; color: #142c5c; }
     .badge-neutral { background: var(--surface-alt); color: var(--muted); }
 
     /* Auth screen */
@@ -216,8 +218,23 @@
       font-size: 0.92rem;
       margin-bottom: 22px;
     }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
 
-    /* App Shell (Superprof-inspired) */
+    /* App Shell */
     .shell {
       max-width: 1200px;
       margin: 0 auto;
@@ -260,6 +277,7 @@
       color: var(--primary);
       font-weight: 700;
     }
+    .nav-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .nav-divider {
       height: 1px;
       background: var(--border);
@@ -302,6 +320,12 @@
     .grid-stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .grid-stats-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       gap: 16px;
       margin-bottom: 20px;
     }
@@ -411,6 +435,14 @@
       cursor: pointer;
     }
 
+    .signup-auth-box {
+      background: #f5f8ff;
+      border: 1px solid #d5e0f5;
+      border-radius: 14px;
+      padding: 16px 16px 2px;
+      margin-bottom: 16px;
+    }
+
     /* Terms */
     .terms-banner {
       background: #fff9db;
@@ -496,6 +528,7 @@
       display: flex;
       gap: 10px;
       margin-bottom: 18px;
+      flex-wrap: wrap;
     }
     .step-pill {
       padding: 6px 14px;
@@ -575,6 +608,12 @@
       vertical-align: middle;
     }
     table.data-table tr:last-child td { border-bottom: none; }
+    .table-actions {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+    }
 
     /* Modal */
     .modal-backdrop {
@@ -650,7 +689,7 @@
       }
       .nav-btn { width: auto; margin-bottom: 0; padding: 9px 13px; font-size: 0.86rem; }
       .nav-divider { display: none; }
-      .grid-2, .grid-stats, .field-row, .kv-grid, .mat-shortcuts { grid-template-columns: 1fr; }
+      .grid-2, .grid-stats, .grid-stats-4, .field-row, .kv-grid, .mat-shortcuts { grid-template-columns: 1fr; }
       .user-chip { display: none; }
     }
 
@@ -680,7 +719,7 @@
     </a>
     <div class="topbar-right">
       <span id="topUserEmail" class="user-chip hidden"></span>
-      <a class="btn btn-sm" href="./index.html">Exercícios</a>
+      <a id="topExercisesLink" class="btn btn-sm" href="./index.html">Exercícios</a>
       <button id="btnLogout" class="btn btn-sm hidden" type="button">Sair</button>
     </div>
   </header>
@@ -697,7 +736,7 @@
     <div class="auth-card">
       <div class="lk-logo-login"><img class="lk-logo-img" src="./logo-lk.jpg" alt="LK English Classes" /></div>
       <h1 style="text-align:center;">Acesse seu portal</h1>
-      <p style="text-align:center;">Use o mesmo e-mail e senha cadastrados na plataforma de exercícios.</p>
+      <p style="text-align:center;">Entre com seu e-mail e senha ou crie sua conta se for seu primeiro acesso.</p>
       <div id="loginError" class="alert alert-bad hidden"></div>
       <div id="loginMsg" class="alert alert-ok hidden"></div>
       <form id="loginForm">
@@ -711,6 +750,8 @@
         </div>
         <button id="btnLoginSubmit" class="btn btn-primary" style="width:100%;" type="submit">Entrar</button>
       </form>
+      <div class="auth-divider">ainda não tem conta?</div>
+      <button id="btnOpenSignup" class="btn" style="width:100%;" type="button">Primeiro acesso? Criar minha conta</button>
       <div style="display:flex; justify-content:space-between; margin-top:16px; font-size:0.84rem;">
         <button id="btnForgotPw" type="button" style="background:none;border:none;color:var(--primary);cursor:pointer;font-weight:600;">Esqueci minha senha</button>
         <a href="./index.html" style="color:var(--muted);text-decoration:none;">Voltar aos exercícios</a>
@@ -718,11 +759,11 @@
     </div>
   </main>
 
-  <!-- Onboarding (2 etapas, primeiro acesso do aluno) -->
+  <!-- Onboarding / Autocadastro (2 etapas) -->
   <main id="viewOnboarding" class="onboard-wrap hidden">
     <div class="step-indicator">
       <span id="pillStep1" class="step-pill active">1. Condições das Aulas</span>
-      <span id="pillStep2" class="step-pill">2. Dados e Disponibilidade</span>
+      <span id="pillStep2" class="step-pill">2. Dados, Conta e Disponibilidade</span>
     </div>
 
     <section id="onboardStep1" class="card">
@@ -739,14 +780,15 @@
           <span><strong>SIM</strong>, li e concordo com todas as condições acima.</span>
         </label>
       </div>
-      <div class="actions-row" style="justify-content:flex-end;">
-        <button id="btnStep1Next" class="btn btn-primary" type="button">Próximo →</button>
+      <div class="actions-row">
+        <button id="btnStep1BackLogin" class="btn hidden" type="button">← Voltar ao login</button>
+        <button id="btnStep1Next" class="btn btn-primary" type="button" style="margin-left:auto;">Próximo →</button>
       </div>
     </section>
 
     <section id="onboardStep2" class="card hidden">
       <h2>Seus dados e disponibilidade</h2>
-      <p class="card-sub">Preencha os campos abaixo para concluir seu cadastro na plataforma.</p>
+      <p class="card-sub">Preencha os campos abaixo uma única vez. Após o envio, seu cadastro passará pela aprovação do professor.</p>
       <div id="step2Error" class="alert alert-bad hidden"></div>
       <form id="onboardForm">
         <div class="field-row">
@@ -762,14 +804,32 @@
         <div class="field-row">
           <div class="field">
             <label class="fl" for="obEmail">E-mail *</label>
-            <input id="obEmail" class="input" type="email" disabled />
-            <div class="muted-note" style="margin-top:4px;">Vinculado ao seu login da plataforma (atividades via Google Drive™ / OneDrive™ e portal).</div>
+            <input id="obEmail" class="input" type="email" required autocomplete="email" placeholder="seuemail@exemplo.com" />
+            <div class="muted-note" style="margin-top:4px;">Será seu login da plataforma (atividades via Google Drive™ / OneDrive™ e portal).</div>
           </div>
           <div class="field">
             <label class="fl" for="obPhone">Telefone Celular / WhatsApp</label>
             <input id="obPhone" class="input" type="tel" placeholder="(21) 99999-0000" />
           </div>
         </div>
+
+        <div id="obSignupAuthBox" class="signup-auth-box hidden">
+          <div class="field">
+            <label class="fl" for="obEmailConfirm">Confirme seu e-mail *</label>
+            <input id="obEmailConfirm" class="input" type="email" autocomplete="email" placeholder="Repita seu e-mail exatamente igual" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label class="fl" for="obPassword">Criar senha (mín. 6 caracteres) *</label>
+              <input id="obPassword" class="input" type="password" minlength="6" autocomplete="new-password" placeholder="••••••••" />
+            </div>
+            <div class="field">
+              <label class="fl" for="obPasswordConfirm">Confirmar senha *</label>
+              <input id="obPasswordConfirm" class="input" type="password" minlength="6" autocomplete="new-password" placeholder="••••••••" />
+            </div>
+          </div>
+        </div>
+
         <div class="field-row">
           <div class="field">
             <label class="fl" for="obBirthDate">Data de Nascimento</label>
@@ -840,7 +900,7 @@
 
         <div class="actions-row">
           <button id="btnStep2Back" class="btn" type="button">← Voltar</button>
-          <button id="btnOnboardSubmit" class="btn btn-primary" type="submit">Enviar cadastro</button>
+          <button id="btnOnboardSubmit" class="btn btn-primary" type="submit">Criar conta e enviar cadastro</button>
         </div>
       </form>
     </section>
@@ -853,7 +913,7 @@
       <button class="nav-btn" data-snav="account" type="button">👤 Conta</button>
       <div class="nav-divider"></div>
       <a id="sideExercisesLink" class="nav-btn" href="./index.html">📘 Exercícios / Homework</a>
-      <a class="nav-btn" href="./nivelamento.html">📝 Leveling Test</a>
+      <a id="sideLevelingLink" class="nav-btn" href="./nivelamento.html">📝 Leveling Test</a>
       <div class="nav-divider"></div>
       <a class="nav-btn student-mat-link" href="./materiais.html?aba=gramatica">📚 Livros de Gramática</a>
       <a class="nav-btn student-mat-link" href="./materiais.html?aba=conversacao">💬 Aulas de Conversação</a>
@@ -862,6 +922,27 @@
 
     <section>
       <div id="studentStatusBanner" class="hidden"></div>
+
+      <!-- Pending approval view -->
+      <div id="studentPendingBox" class="card hidden">
+        <div style="margin-bottom:10px;"><span class="badge badge-pending">Aguardando aprovação</span></div>
+        <h2>Cadastro recebido!</h2>
+        <p class="card-sub">Seu cadastro está em análise pelo professor. Assim que aprovado, o <strong>Placement Test</strong> será liberado aqui para definir seu nível — e, após a correção, as unidades de exercícios e a biblioteca de materiais serão ativadas.</p>
+        <div class="alert alert-info" style="margin-bottom:0;">
+          Se você cadastrou seu e-mail agora, confira sua caixa de entrada (e o Spam) para confirmar seu endereço. Você já pode consultar seus dados e o comprovante das condições aceitas em <strong>Conta</strong>.
+        </div>
+      </div>
+
+      <!-- Placement test unlocked view -->
+      <div id="studentPlacementBox" class="card hidden">
+        <div style="margin-bottom:10px;"><span class="badge badge-placement">Placement Test liberado</span></div>
+        <h2>Acesso aprovado!</h2>
+        <p class="card-sub">O próximo passo é realizar o <strong>Placement Test</strong> para que o professor avalie seu nível e libere sua unidade inicial nos exercícios e na biblioteca de materiais.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <a class="btn btn-primary" href="./nivelamento.html">Fazer / ver meu Placement Test →</a>
+          <button id="spGoAccountBtn" class="btn" type="button">Ver meus dados e agenda</button>
+        </div>
+      </div>
 
       <!-- Suspended block view -->
       <div id="studentInactiveBox" class="card hidden">
@@ -927,7 +1008,7 @@
         </div>
       </div>
 
-      <!-- Student Account (Superprof-style tabs) -->
+      <!-- Student Account -->
       <div id="sSectionAccount" class="hidden">
         <div class="pill-tabs">
           <button class="pill-tab active" data-stab="profile" type="button">Perfil</button>
@@ -1079,30 +1160,36 @@
     </aside>
 
     <section>
-      <div class="grid-stats">
+      <div class="grid-stats-4">
+        <div class="card" style="margin-bottom:0;">
+          <div class="stat-label">Aguardando aprovação</div>
+          <div id="tcCountPending" class="stat-value">0</div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <div class="stat-label">Placement liberado</div>
+          <div id="tcCountPlacement" class="stat-value">0</div>
+        </div>
         <div class="card" style="margin-bottom:0;">
           <div class="stat-label">Ativos</div>
           <div id="tcCountActive" class="stat-value">0</div>
         </div>
         <div class="card" style="margin-bottom:0;">
-          <div class="stat-label">Congelados / Pausados</div>
-          <div id="tcCountPaused" class="stat-value">0</div>
-        </div>
-        <div class="card" style="margin-bottom:0;">
-          <div class="stat-label">Suspensos / Desistentes</div>
-          <div id="tcCountInactive" class="stat-value">0</div>
+          <div class="stat-label">Pausados / Suspensos</div>
+          <div id="tcCountClosed" class="stat-value">0</div>
         </div>
       </div>
 
       <div class="card">
         <h2>Gestão de Alunos</h2>
-        <p class="card-sub">Consulte fichas cadastrais, disponibilidade, aceite do termo e controle o status de acesso de cada aluno.</p>
+        <p class="card-sub">Aprove novos cadastros para liberar o Placement Test, consulte fichas e controle o status de acesso de cada aluno.</p>
 
         <div class="toolbar">
           <div class="toolbar-left">
             <input id="tcSearch" class="input" type="search" placeholder="Buscar por nome ou e-mail..." />
-            <select id="tcFilterStatus" class="input" style="max-width:210px;">
+            <select id="tcFilterStatus" class="input" style="max-width:230px;">
               <option value="all">Todos os status</option>
+              <option value="pending">Aguardando aprovação</option>
+              <option value="placement">Placement liberado</option>
               <option value="active">Ativos</option>
               <option value="paused">Congelados / Pausados</option>
               <option value="inactive">Suspensos / Desistentes</option>
@@ -1159,6 +1246,8 @@
             <div class="field">
               <label class="fl" for="mdStatusSelect">Status</label>
               <select id="mdStatusSelect" class="input">
+                <option value="pending">Aguardando aprovação</option>
+                <option value="placement">Placement Test liberado</option>
                 <option value="active">Ativo</option>
                 <option value="paused">Congelado / Pausado</option>
                 <option value="inactive">Suspenso / Desistente</option>
@@ -1170,7 +1259,7 @@
             </div>
           </div>
           <div class="field">
-            <label class="fl" for="mdStatusNote">Motivo / Observação (visível ao aluno se pausado)</label>
+            <label class="fl" for="mdStatusNote">Motivo / Observação (visível ao aluno se pausado/inativo)</label>
             <textarea id="mdStatusNote" class="input" rows="2" placeholder="Ex.: Viagem de trabalho até dia 15/02"></textarea>
           </div>
           <div style="display:flex; justify-content:flex-end; gap:10px;">
@@ -1181,7 +1270,6 @@
     </div>
   </div>
 
-  <!-- Receipt container used only on Print/PDF -->
   <div id="printReceipt"></div>
   <div id="toast" class="toast hidden"></div>
 
@@ -1191,6 +1279,8 @@
       getAuth,
       onAuthStateChanged,
       signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendEmailVerification,
       signOut,
       sendPasswordResetEmail
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1281,6 +1371,8 @@
     let currentCefrLevel = "";
     let allStudents = [];
     let selectedStudentUid = null;
+    let isSelfSignup = false;
+    let isRegistering = false;
 
     const $ = (id) => document.getElementById(id);
 
@@ -1315,6 +1407,8 @@
     }
 
     function statusMeta(status) {
+      if (status === "pending") return { label: "Aguardando aprovação", cls: "badge-pending" };
+      if (status === "placement") return { label: "Placement liberado", cls: "badge-placement" };
       if (status === "paused") return { label: "Congelado / Pausado", cls: "badge-paused" };
       if (status === "inactive") return { label: "Suspenso / Desistente", cls: "badge-inactive" };
       return { label: "Ativo", cls: "badge-active" };
@@ -1326,16 +1420,22 @@
       });
     }
 
+    function setLinkDisabled(el, disabled) {
+      if (!el) return;
+      el.style.pointerEvents = disabled ? "none" : "auto";
+      el.style.opacity = disabled ? "0.45" : "1";
+      el.setAttribute("aria-disabled", disabled ? "true" : "false");
+      el.tabIndex = disabled ? -1 : 0;
+    }
+
     function renderTermsList(containerId) {
-      const ul = $(containerId);
-      ul.innerHTML = TERMS_CLAUSES.map(
+      $(containerId).innerHTML = TERMS_CLAUSES.map(
         (c) => `<li><strong>• ${escapeHtml(c.title)}:</strong> ${escapeHtml(c.text)}</li>`
       ).join("");
     }
 
     function populateClassesSelect(selectId) {
-      const sel = $(selectId);
-      sel.innerHTML = `<option value="">Selecione...</option>` + CLASSES_PER_WEEK_OPTIONS.map(
+      $(selectId).innerHTML = `<option value="">Selecione...</option>` + CLASSES_PER_WEEK_OPTIONS.map(
         (n) => `<option value="${n}">${n} ${n === 1 ? "aula" : "aulas"} por semana</option>`
       ).join("");
     }
@@ -1403,6 +1503,45 @@
       return ((first?.[0] || "") + (last?.[0] || "")).toUpperCase() || "LK";
     }
 
+    function openOnboarding(selfSignup) {
+      isSelfSignup = selfSignup;
+      $("onboardForm").reset();
+      renderAvailGrid("obAvailContainer", "ob");
+      $("chkAcceptTerms").checked = false;
+      $("step1Error").classList.add("hidden");
+      $("step2Error").classList.add("hidden");
+
+      $("obEmail").disabled = !selfSignup;
+      $("obEmail").value = selfSignup ? "" : (currentUser?.email || "");
+      $("obSignupAuthBox").classList.toggle("hidden", !selfSignup);
+      $("obEmailConfirm").required = selfSignup;
+      $("obPassword").required = selfSignup;
+      $("obPasswordConfirm").required = selfSignup;
+      $("btnStep1BackLogin").classList.toggle("hidden", !selfSignup);
+      $("btnOnboardSubmit").textContent = selfSignup ? "Criar conta e enviar cadastro" : "Enviar cadastro";
+
+      $("onboardStep1").classList.remove("hidden");
+      $("onboardStep2").classList.add("hidden");
+      $("pillStep1").classList.add("active");
+      $("pillStep2").classList.remove("active");
+      setOnlyView("viewOnboarding");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchStudentNav(target) {
+      const st = currentProfile?.accountStatus || "active";
+      if (st === "inactive") return;
+      document.querySelectorAll("[data-snav]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.snav === target);
+      });
+      const showDash = target === "dashboard";
+      $("sSectionAccount").classList.toggle("hidden", showDash);
+      $("studentPendingBox").classList.toggle("hidden", !(showDash && st === "pending"));
+      $("studentPlacementBox").classList.toggle("hidden", !(showDash && st === "placement"));
+      $("studentInactiveBox").classList.add("hidden");
+      $("sSectionDashboard").classList.toggle("hidden", !(showDash && st !== "pending" && st !== "placement"));
+    }
+
     // Initialize static templates
     renderTermsList("onboardTermsList");
     renderTermsList("stTermsList");
@@ -1412,6 +1551,7 @@
 
     // Auth Listener
     onAuthStateChanged(auth, async (user) => {
+      if (isRegistering) return;
       currentUser = user;
       $("topUserEmail").classList.toggle("hidden", !user);
       $("btnLogout").classList.toggle("hidden", !user);
@@ -1419,6 +1559,7 @@
       if (!user) {
         currentProfile = null;
         currentCefrLevel = "";
+        setLinkDisabled($("topExercisesLink"), false);
         setOnlyView("viewLogin");
         return;
       }
@@ -1427,6 +1568,7 @@
       const isTeacher = (user.email || "").toLowerCase() === TEACHER_EMAIL;
 
       if (isTeacher) {
+        setLinkDisabled($("topExercisesLink"), false);
         setOnlyView("viewTeacher");
         await loadAllStudents();
         return;
@@ -1435,13 +1577,7 @@
       try {
         const snap = await getDoc(doc(db, "profiles", user.uid));
         if (!snap.exists()) {
-          $("obEmail").value = user.email || "";
-          $("chkAcceptTerms").checked = false;
-          $("onboardStep1").classList.remove("hidden");
-          $("onboardStep2").classList.add("hidden");
-          $("pillStep1").classList.add("active");
-          $("pillStep2").classList.remove("active");
-          setOnlyView("viewOnboarding");
+          openOnboarding(false);
         } else {
           currentProfile = snap.data();
           try {
@@ -1460,7 +1596,18 @@
       }
     });
 
-    // Login handlers
+    // Login & Signup navigation
+    $("btnOpenSignup").addEventListener("click", () => {
+      $("loginError").classList.add("hidden");
+      $("loginMsg").classList.add("hidden");
+      openOnboarding(true);
+    });
+
+    $("btnStep1BackLogin").addEventListener("click", () => {
+      isSelfSignup = false;
+      setOnlyView("viewLogin");
+    });
+
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("loginError").classList.add("hidden");
@@ -1468,8 +1615,8 @@
       $("btnLoginSubmit").disabled = true;
       try {
         await signInWithEmailAndPassword(auth, $("loginEmail").value.trim(), $("loginPassword").value);
-      } catch (err) {
-        $("loginError").textContent = "E-mail ou senha inválidos. Confira e tente novamente.";
+      } catch {
+        $("loginError").textContent = "E-mail ou senha inválidos. Confira ou clique em 'Primeiro acesso? Criar minha conta'.";
         $("loginError").classList.remove("hidden");
       } finally {
         $("btnLoginSubmit").disabled = false;
@@ -1487,7 +1634,7 @@
       }
       try {
         await sendPasswordResetEmail(auth, email);
-        $("loginMsg").textContent = "Enviamos um link de redefinição para o seu e-mail.";
+        $("loginMsg").textContent = "Se este e-mail estiver cadastrado, enviamos um link de redefinição (confira também a pasta de Spam).";
         $("loginMsg").classList.remove("hidden");
       } catch {
         $("loginError").textContent = "Não foi possível enviar o link. Verifique o e-mail informado.";
@@ -1522,50 +1669,114 @@
     $("onboardForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("step2Error").classList.add("hidden");
-      const missedVal = getRadioValue("obMissed");
-      const payload = {
-        firstName: $("obFirstName").value.trim(),
-        lastName: $("obLastName").value.trim(),
-        email: currentUser.email,
-        phone: $("obPhone").value.trim(),
-        birthDate: $("obBirthDate").value || "",
-        interests: collectCheckedValues("obInterest"),
-        missedOpportunity: missedVal === "sim" ? true : missedVal === "nao" ? false : null,
-        address: {
-          street: $("obStreet").value.trim(),
-          complement: $("obComplement").value.trim(),
-          city: $("obCity").value.trim(),
-          state: $("obState").value.trim(),
-          zip: $("obZip").value.trim()
-        },
-        classesPerWeek: Number($("obClassesPerWeek").value),
-        paymentPlan: getRadioValue("obPlan"),
-        availability: collectAvail("ob"),
-        accountStatus: "active",
-        statusNote: "",
-        returnDate: "",
-        termsAccepted: {
-          accepted: true,
-          version: TERMS_VERSION,
-          acceptedAt: serverTimestamp()
-        },
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      };
+
+      if (!$("chkAcceptTerms").checked) {
+        $("step2Error").textContent = "Volte à etapa 1 e aceite as condições das aulas.";
+        $("step2Error").classList.remove("hidden");
+        return;
+      }
+
+      const typedEmail = $("obEmail").value.trim().toLowerCase();
+      if (isSelfSignup) {
+        const confirmEmail = $("obEmailConfirm").value.trim().toLowerCase();
+        const pw = $("obPassword").value;
+        const pwConfirm = $("obPasswordConfirm").value;
+        if (!typedEmail || typedEmail !== confirmEmail) {
+          $("step2Error").textContent = "Os dois campos de e-mail precisam ser exatamente iguais.";
+          $("step2Error").classList.remove("hidden");
+          return;
+        }
+        if (pw.length < 6) {
+          $("step2Error").textContent = "A senha precisa ter pelo menos 6 caracteres.";
+          $("step2Error").classList.remove("hidden");
+          return;
+        }
+        if (pw !== pwConfirm) {
+          $("step2Error").textContent = "As senhas digitadas não coincidem.";
+          $("step2Error").classList.remove("hidden");
+          return;
+        }
+      }
 
       $("btnOnboardSubmit").disabled = true;
+      isRegistering = true;
+
+      let userToSave = currentUser;
       try {
-        await setDoc(doc(db, "profiles", currentUser.uid), payload);
-        const refreshed = await getDoc(doc(db, "profiles", currentUser.uid));
+        if (isSelfSignup) {
+          const cred = await createUserWithEmailAndPassword(auth, typedEmail, $("obPassword").value);
+          userToSave = cred.user;
+          currentUser = cred.user;
+          // Se falhar apenas ao gravar no Firestore, o próximo clique tenta salvar sem recriar o login
+          isSelfSignup = false;
+          $("obEmail").disabled = true;
+          $("obEmail").value = cred.user.email || typedEmail;
+          $("obSignupAuthBox").classList.add("hidden");
+          $("obEmailConfirm").required = false;
+          $("obPassword").required = false;
+          $("obPasswordConfirm").required = false;
+          $("btnStep1BackLogin").classList.add("hidden");
+          $("btnOnboardSubmit").textContent = "Enviar cadastro";
+          sendEmailVerification(cred.user).catch(() => {});
+        }
+
+        const missedVal = getRadioValue("obMissed");
+        const payload = {
+          firstName: $("obFirstName").value.trim(),
+          lastName: $("obLastName").value.trim(),
+          email: userToSave.email || typedEmail,
+          phone: $("obPhone").value.trim(),
+          birthDate: $("obBirthDate").value || "",
+          interests: collectCheckedValues("obInterest"),
+          missedOpportunity: missedVal === "sim" ? true : missedVal === "nao" ? false : null,
+          address: {
+            street: $("obStreet").value.trim(),
+            complement: $("obComplement").value.trim(),
+            city: $("obCity").value.trim(),
+            state: $("obState").value.trim(),
+            zip: $("obZip").value.trim()
+          },
+          classesPerWeek: Number($("obClassesPerWeek").value),
+          paymentPlan: getRadioValue("obPlan"),
+          availability: collectAvail("ob"),
+          accountStatus: "pending",
+          statusNote: "",
+          returnDate: "",
+          termsAccepted: {
+            accepted: true,
+            version: TERMS_VERSION,
+            acceptedAt: serverTimestamp()
+          },
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+
+        await setDoc(doc(db, "profiles", userToSave.uid), payload);
+        const refreshed = await getDoc(doc(db, "profiles", userToSave.uid));
         currentProfile = refreshed.data();
+        currentCefrLevel = "";
+        $("topUserEmail").textContent = userToSave.email || "";
+        $("topUserEmail").classList.remove("hidden");
+        $("btnLogout").classList.remove("hidden");
         renderStudentPortal();
         setOnlyView("viewStudent");
-        showToast("Cadastro concluído com sucesso!");
+        showToast("Cadastro enviado! Aguarde aprovação do professor.");
       } catch (err) {
         console.error(err);
-        $("step2Error").textContent = "Erro ao salvar cadastro. Confira sua conexão e tente novamente.";
+        let msg = "Erro ao concluir cadastro. Confira sua conexão e tente novamente.";
+        if (err?.code === "auth/email-already-in-use") {
+          msg = "Este e-mail já possui conta. Volte ao login e use 'Entrar' ou 'Esqueci minha senha'.";
+        } else if (err?.code === "auth/invalid-email") {
+          msg = "O e-mail informado não é válido.";
+        } else if (err?.code === "auth/weak-password") {
+          msg = "A senha precisa ter pelo menos 6 caracteres.";
+        } else if (err?.code === "auth/operation-not-allowed") {
+          msg = "Cadastro por e-mail/senha não está ativo no Firebase Authentication.";
+        }
+        $("step2Error").textContent = msg;
         $("step2Error").classList.remove("hidden");
       } finally {
+        isRegistering = false;
         $("btnOnboardSubmit").disabled = false;
       }
     });
@@ -1575,10 +1786,14 @@
       const p = currentProfile;
       const st = p.accountStatus || "active";
       const meta = statusMeta(st);
+      const isPending = st === "pending";
+      const isPlacement = st === "placement";
       const isInactive = st === "inactive";
       const isPausedBlocked = st === "paused" && PAUSED_BLOCKS_EXERCISES;
 
-      // Banners & gating
+      const disableStudy = isInactive || isPending || isPlacement || isPausedBlocked;
+      const disableLeveling = isInactive || isPending;
+
       const banner = $("studentStatusBanner");
       if (st === "paused") {
         let extra = "";
@@ -1591,29 +1806,24 @@
       }
 
       $("studentInactiveBox").classList.toggle("hidden", !isInactive);
-      $("sSectionDashboard").classList.toggle("hidden", isInactive);
+      $("studentPendingBox").classList.toggle("hidden", !isPending);
+      $("studentPlacementBox").classList.toggle("hidden", !isPlacement);
+      $("sSectionDashboard").classList.toggle("hidden", isInactive || isPending || isPlacement);
       $("sSectionAccount").classList.add("hidden");
+
       document.querySelectorAll("[data-snav]").forEach((b) => {
         b.classList.toggle("active", b.dataset.snav === "dashboard");
         b.disabled = isInactive;
       });
       if (isInactive) {
-        let info = "";
-        if (p.statusNote) info = `Observação: ${p.statusNote}`;
-        $("studentInactiveDetails").textContent = info;
+        $("studentInactiveDetails").textContent = p.statusNote ? `Observação: ${p.statusNote}` : "";
       }
 
-      // Exercise & library links
-      const disableEx = isInactive || isPausedBlocked;
-      ["sideExercisesLink", "sdExercisesBtn"].forEach((id) => {
-        const el = $(id);
-        el.style.pointerEvents = disableEx ? "none" : "auto";
-        el.style.opacity = disableEx ? "0.45" : "1";
-      });
-      document.querySelectorAll(".student-mat-link").forEach((el) => {
-        el.style.pointerEvents = disableEx ? "none" : "auto";
-        el.style.opacity = disableEx ? "0.45" : "1";
-      });
+      setLinkDisabled($("topExercisesLink"), disableStudy);
+      setLinkDisabled($("sideExercisesLink"), disableStudy);
+      setLinkDisabled($("sdExercisesBtn"), disableStudy);
+      setLinkDisabled($("sideLevelingLink"), disableLeveling);
+      document.querySelectorAll(".student-mat-link").forEach((el) => setLinkDisabled(el, disableStudy));
 
       // CEFR badge on dashboard library card
       const cefrEl = $("sdCefrBadge");
@@ -1644,7 +1854,7 @@
         eb.textContent = "✓ Verificado";
       } else {
         eb.className = "badge badge-neutral";
-        eb.textContent = "E-mail de login";
+        eb.textContent = "Não verificado";
       }
       $("pfFirstName").value = p.firstName || "";
       $("pfLastName").value = p.lastName || "";
@@ -1669,18 +1879,10 @@
 
     // Student sidebar nav
     document.querySelectorAll("[data-snav]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (currentProfile?.accountStatus === "inactive") return;
-        const target = btn.dataset.snav;
-        document.querySelectorAll("[data-snav]").forEach((b) => b.classList.toggle("active", b === btn));
-        $("sSectionDashboard").classList.toggle("hidden", target !== "dashboard");
-        $("sSectionAccount").classList.toggle("hidden", target !== "account");
-      });
+      btn.addEventListener("click", () => switchStudentNav(btn.dataset.snav));
     });
-
-    $("sdGoAccountBtn").addEventListener("click", () => {
-      document.querySelector('[data-snav="account"]').click();
-    });
+    $("sdGoAccountBtn").addEventListener("click", () => switchStudentNav("account"));
+    $("spGoAccountBtn").addEventListener("click", () => switchStudentNav("account"));
 
     // Student pill tabs
     document.querySelectorAll("[data-stab]").forEach((tab) => {
@@ -1716,7 +1918,7 @@
         await updateDoc(doc(db, "profiles", currentUser.uid), updatePayload);
         currentProfile = { ...currentProfile, ...updatePayload };
         renderStudentPortal();
-        document.querySelector('[data-snav="account"]').click();
+        switchStudentNav("account");
         showToast("Perfil atualizado!");
       } catch (err) {
         console.error(err);
@@ -1740,7 +1942,7 @@
         await updateDoc(doc(db, "profiles", currentUser.uid), updatePayload);
         currentProfile = { ...currentProfile, ...updatePayload };
         renderStudentPortal();
-        document.querySelector('[data-snav="account"]').click();
+        switchStudentNav("account");
         document.querySelector('[data-stab="schedule"]').click();
         showToast("Agenda e plano atualizados!");
       } catch (err) {
@@ -1773,9 +1975,15 @@
       $("tcTableBody").innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Carregando alunos...</td></tr>`;
       try {
         const snap = await getDocs(collection(db, "profiles"));
+        const orderRank = { pending: 0, placement: 1, active: 2, paused: 3, inactive: 4 };
         allStudents = snap.docs
           .map((d) => ({ uid: d.id, ...d.data() }))
-          .sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, "pt-BR"));
+          .sort((a, b) => {
+            const ra = orderRank[a.accountStatus || "active"] ?? 2;
+            const rb = orderRank[b.accountStatus || "active"] ?? 2;
+            if (ra !== rb) return ra - rb;
+            return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, "pt-BR");
+          });
         renderTeacherTable();
       } catch (err) {
         console.error(err);
@@ -1784,14 +1992,15 @@
     }
 
     function renderTeacherTable() {
-      const counts = { active: 0, paused: 0, inactive: 0 };
+      const counts = { pending: 0, placement: 0, active: 0, paused: 0, inactive: 0 };
       allStudents.forEach((s) => {
         const k = s.accountStatus || "active";
         counts[k] = (counts[k] || 0) + 1;
       });
+      $("tcCountPending").textContent = counts.pending;
+      $("tcCountPlacement").textContent = counts.placement;
       $("tcCountActive").textContent = counts.active;
-      $("tcCountPaused").textContent = counts.paused;
-      $("tcCountInactive").textContent = counts.inactive;
+      $("tcCountClosed").textContent = counts.paused + counts.inactive;
 
       const q = $("tcSearch").value.trim().toLowerCase();
       const filter = $("tcFilterStatus").value;
@@ -1808,27 +2017,65 @@
       }
 
       $("tcTableBody").innerHTML = filtered.map((s) => {
-        const meta = statusMeta(s.accountStatus);
+        const st = s.accountStatus || "active";
+        const meta = statusMeta(st);
         const rawDigits = (s.phone || "").replace(/\D/g, "");
         const waDigits = rawDigits.length === 10 || rawDigits.length === 11 ? `55${rawDigits}` : rawDigits;
         const phoneHtml = waDigits
           ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer" style="color:var(--primary);text-decoration:none;font-weight:600;">${escapeHtml(s.phone)}</a>`
           : `<span style="color:var(--muted);">—</span>`;
+        const quickBtn = st === "pending"
+          ? `<button class="btn btn-sm btn-primary" data-approve-placement="${escapeHtml(s.uid)}" type="button">Liberar Teste</button>`
+          : "";
         return `
           <tr>
             <td><strong>${escapeHtml(s.firstName)} ${escapeHtml(s.lastName)}</strong><br><span style="color:var(--muted);font-size:0.82rem;">${escapeHtml(s.email)}</span></td>
             <td>${phoneHtml}</td>
             <td>${escapeHtml(s.paymentPlan || "—")}<br><span style="color:var(--muted);font-size:0.82rem;">${s.classesPerWeek ? `${s.classesPerWeek}x/sem.` : "—"}</span></td>
             <td><span class="badge ${meta.cls}">${meta.label}</span></td>
-            <td style="text-align:right;"><button class="btn btn-sm" data-open-student="${escapeHtml(s.uid)}" type="button">Ver ficha</button></td>
+            <td style="text-align:right; white-space:nowrap;">
+              <div class="table-actions">
+                ${quickBtn}
+                <button class="btn btn-sm" data-open-student="${escapeHtml(s.uid)}" type="button">Ver ficha</button>
+              </div>
+            </td>
           </tr>
         `;
       }).join("");
-
-      document.querySelectorAll("[data-open-student]").forEach((btn) => {
-        btn.addEventListener("click", () => openStudentModal(btn.dataset.openStudent));
-      });
     }
+
+    $("tcTableBody").addEventListener("click", async (e) => {
+      const openBtn = e.target.closest("[data-open-student]");
+      if (openBtn) {
+        openStudentModal(openBtn.dataset.openStudent);
+        return;
+      }
+      const appBtn = e.target.closest("[data-approve-placement]");
+      if (appBtn) {
+        const uid = appBtn.dataset.approvePlacement;
+        const stu = allStudents.find((x) => x.uid === uid);
+        if (!stu) return;
+        if (!confirm(`Aprovar o cadastro de ${stu.firstName} ${stu.lastName} e liberar o Placement Test?`)) return;
+        appBtn.disabled = true;
+        try {
+          const updates = {
+            accountStatus: "placement",
+            statusNote: "",
+            statusUpdatedAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          };
+          await updateDoc(doc(db, "profiles", uid), updates);
+          stu.accountStatus = "placement";
+          stu.statusNote = "";
+          renderTeacherTable();
+          showToast(`Placement Test liberado para ${stu.firstName}!`);
+        } catch (err) {
+          console.error(err);
+          alert("Erro ao aprovar cadastro.");
+          appBtn.disabled = false;
+        }
+      }
+    });
 
     function openStudentModal(uid) {
       const s = allStudents.find((x) => x.uid === uid);
@@ -1917,7 +2164,7 @@
         s.missedOpportunity === true ? "Sim" : s.missedOpportunity === false ? "Não" : "",
         s.address?.street, s.address?.complement, s.address?.city, s.address?.state, s.address?.zip,
         s.classesPerWeek, s.paymentPlan, formatAvailPlain(s.availability),
-statusMeta(s.accountStatus).label, formatDateBR(s.returnDate), s.statusNote,
+        statusMeta(s.accountStatus).label, formatDateBR(s.returnDate), s.statusNote,
         s.termsAccepted?.version, formatTimestampBR(s.termsAccepted?.acceptedAt)
       ].map(csvCell).join(";"));
 
