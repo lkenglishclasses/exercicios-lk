@@ -126,6 +126,10 @@
     .cefr-C1 { background: #c61d60; color: #ffffff; }
     .cefr-C2 { background: #6a429a; color: #ffffff; }
     .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
     .user-chip {
       font-size: 0.88rem;
       color: var(--muted);
@@ -891,7 +895,8 @@
             <button id="sdGoAccountBtn" class="btn" type="button">Ver meus dados e agenda</button>
           </div>
         </div>
-<div class="card">
+
+        <div class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
             <h3 style="margin-bottom:0;">Biblioteca de Materiais</h3>
             <span id="sdCefrBadge" class="badge badge-neutral">Nível a definir</span>
@@ -915,6 +920,7 @@
             </a>
           </div>
         </div>
+
         <div class="card">
           <h3>Seus horários marcados</h3>
           <div id="sdAvailSummary" style="font-size:0.92rem; color:var(--muted);">Nenhum horário marcado ainda.</div>
@@ -1053,10 +1059,8 @@
             <button id="btnPrintTerms" class="btn btn-sm" type="button" style="margin-left:auto;">Imprimir / Salvar PDF</button>
           </div>
           <ul id="stTermsList" class="terms-list"></ul>
-          <<div class="alert alert-info" style="margin-top:16px; margin-bottom:0;">
+          <div class="alert alert-info" style="margin-top:16px; margin-bottom:0;">
             <strong>Leveling Test:</strong> acompanhe o status ou o resultado liberado diretamente na página do <a href="./nivelamento.html" style="color:var(--primary); font-weight:700;">Placement Test</a>.
-          </div>
-            <strong>Leveling Test:</strong> em breve você também poderá visualizar o resultado do seu teste de nivelamento aqui.
           </div>
         </div>
       </div>
@@ -1182,7 +1186,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script type="module">
-    // Dica: se preferir, substitua o número da versão abaixo pela mesma usada no seu index.html.
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getAuth,
@@ -1221,10 +1224,7 @@
       C1: "Advanced",
       C2: "Mastery"
     };
-    // Mude para true se quiser bloquear o botão de Exercícios para alunos "Congelados / Pausados"
     const PAUSED_BLOCKS_EXERCISES = false;
-
-    // Ajuste as opções caso o seu Jotform use números diferentes
     const CLASSES_PER_WEEK_OPTIONS = [1, 2, 3, 4, 5];
 
     const TERMS_CLAUSES = [
@@ -1418,11 +1418,7 @@
 
       if (!user) {
         currentProfile = null;
-        } else {
-          currentProfile = snap.data();
-          renderStudentPortal();
-          setOnlyView("viewStudent");
-        }
+        currentCefrLevel = "";
         setOnlyView("viewLogin");
         return;
       }
@@ -1448,6 +1444,13 @@
           setOnlyView("viewOnboarding");
         } else {
           currentProfile = snap.data();
+          try {
+            const accSnap = await getDoc(doc(db, "studentAccess", user.uid));
+            const lvl = accSnap.exists() ? (accSnap.data().cefrLevel || "") : "";
+            currentCefrLevel = CEFR_NAMES[lvl] ? lvl : "";
+          } catch {
+            currentCefrLevel = "";
+          }
           renderStudentPortal();
           setOnlyView("viewStudent");
         }
@@ -1600,13 +1603,29 @@
         $("studentInactiveDetails").textContent = info;
       }
 
-      // Exercise links
+      // Exercise & library links
       const disableEx = isInactive || isPausedBlocked;
       ["sideExercisesLink", "sdExercisesBtn"].forEach((id) => {
         const el = $(id);
         el.style.pointerEvents = disableEx ? "none" : "auto";
         el.style.opacity = disableEx ? "0.45" : "1";
       });
+      document.querySelectorAll(".student-mat-link").forEach((el) => {
+        el.style.pointerEvents = disableEx ? "none" : "auto";
+        el.style.opacity = disableEx ? "0.45" : "1";
+      });
+
+      // CEFR badge on dashboard library card
+      const cefrEl = $("sdCefrBadge");
+      if (cefrEl) {
+        if (currentCefrLevel && CEFR_NAMES[currentCefrLevel]) {
+          cefrEl.className = `cefr-pill cefr-${currentCefrLevel}`;
+          cefrEl.textContent = `${currentCefrLevel} — ${CEFR_NAMES[currentCefrLevel]}`;
+        } else {
+          cefrEl.className = "badge badge-neutral";
+          cefrEl.textContent = "Nível a definir";
+        }
+      }
 
       // Dashboard cards
       $("sdStatus").innerHTML = `<span class="badge ${meta.cls}">${meta.label}</span>`;
@@ -1674,7 +1693,7 @@
       });
     });
 
-    // Student save profile (does NOT send restricted keys so Firestore Rules pass)
+    // Student save profile
     $("profileForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("btnSaveProfile").disabled = true;
@@ -1898,19 +1917,3 @@
         s.missedOpportunity === true ? "Sim" : s.missedOpportunity === false ? "Não" : "",
         s.address?.street, s.address?.complement, s.address?.city, s.address?.state, s.address?.zip,
         s.classesPerWeek, s.paymentPlan, formatAvailPlain(s.availability),
-        statusMeta(s.accountStatus).label, formatDateBR(s.returnDate), s.statusNote,
-        s.termsAccepted?.version, formatTimestampBR(s.termsAccepted?.acceptedAt)
-      ].map(csvCell).join(";"));
-
-      const csv = "\uFEFF" + [headers.map(csvCell).join(";"), ...rows].join("\r\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `alunos-lk-english-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-  </script>
-</body>
-</html>
