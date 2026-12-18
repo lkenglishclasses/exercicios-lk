@@ -13502,7 +13502,53 @@ function resetQuiz() {
 
 renderHome();
 </script>
-  
+  <style>
+  .lk-portal-fab {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    z-index: 9999;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: #142c5c;
+    color: #ffffff;
+    border: 2px solid #f4c531;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgba(20, 44, 92, 0.25);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .lk-portal-fab:hover {
+    background: #1c3d7d;
+    transform: translateY(-2px);
+  }
+  @media (max-width: 600px) {
+    .lk-portal-fab {
+      bottom: 14px;
+      left: 14px;
+      padding: 10px;
+    }
+    .lk-portal-fab span {
+      display: none;
+    }
+  }
+  @media print {
+    .lk-portal-fab { display: none !important; }
+  }
+</style>
+<a href="./portal.html" class="lk-portal-fab" title="Voltar ao Portal" aria-label="Voltar ao Portal LK English Classes">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 10.5 12 3l9 7.5"></path>
+    <path d="M5 10v10h14V10"></path>
+    <path d="M9 20v-6h6v6"></path>
+  </svg>
+  <span>Meu Portal</span>
+</a>
 </body>
 <!-- === LK ENGLISH CLASSES: FIREBASE AUTH & SCORES === -->
 <style>
