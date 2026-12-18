@@ -765,7 +765,15 @@
     function setOnlyView(id) {
       ["viewLoading", "viewLogin", "viewList", "viewDetail"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
     }
-
+function formatDuration(totalSec) {
+      if (typeof totalSec !== "number" || isNaN(totalSec) || totalSec < 0) return "";
+      const s = Math.floor(totalSec);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+    }
     function formatAns(val) {
       if (Array.isArray(val)) {
         const cleaned = val.map((x) => (String(x || "").trim() ? x : "___"));
@@ -912,7 +920,7 @@
         return `
           <tr>
             <td><strong>${esc(name)}</strong><br><span style="font-size:0.8rem;color:var(--muted);">${esc(s.email)}</span></td>
-            <td>${esc(dt)}</td>
+            <td>${esc(dt)}${formatDuration(s.durationSeconds) ? `<br><span style="font-size:0.78rem;color:var(--muted);">⏱ ${formatDuration(s.durationSeconds)}</span>` : ""}</td>
             <td>${s.answeredCount || 0}/${s.totalItems || ALL_KEY_ITEMS.length}</td>
             <td>${statusBadge}</td>
             <td>${esc(res?.startUnit || "—")}</td>
@@ -933,8 +941,8 @@
       const dt = activeSub.submittedAt?.toDate ? activeSub.submittedAt.toDate().toLocaleString("pt-BR") : "—";
 
       $("dtStudentName").textContent = name;
-      $("dtStudentMeta").textContent = `${activeSub.email} • Enviado em ${dt}`;
-
+      const dur = formatDuration(activeSub.durationSeconds);
+      $("dtStudentMeta").textContent = `${activeSub.email} • Enviado em ${dt}${dur ? ` • Duração: ${dur}` : ""}`;
       currentGrades = {};
       ALL_KEY_ITEMS.forEach((item) => {
         if (saved?.grades && saved.grades[item.id] !== undefined) {
@@ -1085,7 +1093,8 @@
           <p style="margin:2px 0 0;color:#5d6a7e;">Relatório de Nivelamento — <em>English Grammar in Use</em></p>
         </div>
         <p style="margin:0 0 4px;"><strong>Aluno(a):</strong> ${esc(name)}</p>
-        <p style="margin:0 0 4px;"><strong>E-mail:</strong> ${esc(activeSub.email)}</p>
+        <p style="margin:0 0 4px;"><strong>E-mail:</strong> ${esc(activeSub.email)}</p>    
+        ${formatDuration(activeSub.durationSeconds) ? `<p style="margin:0 0 4px;"><strong>Tempo de realização:</strong> ${formatDuration(activeSub.durationSeconds)}</p>` : ""}
         <p style="margin:0 0 14px;"><strong>Data do relatório:</strong> ${new Date().toLocaleDateString("pt-BR")}</p>
         <div style="display:flex;gap:12px;margin-bottom:14px;">
           <div style="flex:1;background:#f5f7fb;border:1px solid #dfe4ee;border-radius:10px;padding:10px;">
