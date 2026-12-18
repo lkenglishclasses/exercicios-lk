@@ -252,19 +252,40 @@
       .grade-btns { justify-content: flex-start; }
     }
     @media print {
-      body * { visibility: hidden; }
-      #pdfReport, #pdfReport * { visibility: visible; }
+      @page {
+        margin: 12mm;
+      }
+      html, body {
+        background: #fff !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body > *:not(#pdfReport) {
+        display: none !important;
+      }
       #pdfReport {
         display: block !important;
-        position: absolute;
-        left: 0; top: 0;
-        width: 100%;
-        padding: 24px 30px;
-        background: #fff;
+        position: static !important;
+        width: 100% !important;
+        padding: 0 !important;
+        background: #fff !important;
         color: #182230;
-        font-size: 12px;
+        font-size: 11px;
+        line-height: 1.38;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
-      .pdf-break { break-inside: avoid; page-break-inside: avoid; }
+      #pdfReport h3,
+      #pdfReport h4 {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .pdf-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
