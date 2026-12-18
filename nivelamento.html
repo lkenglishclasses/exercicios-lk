@@ -353,6 +353,54 @@
     @media print {
       .lk-timer { display: none !important; }
     }
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .res-stat {
+      background: #f5f7fb;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .res-stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .res-stat-val {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .res-bands {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .res-band {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fcfdff;
+      font-size: 0.84rem;
+    }
+    .res-band-bar {
+      height: 6px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .res-band-bar > div { height: 100%; }
+    @media (max-width: 600px) {
+      .res-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -413,14 +461,55 @@
     <div class="box-card">
       <h1>Teste enviado com sucesso ✓</h1>
       <div class="alert alert-ok" style="margin-bottom:14px;">
-        <strong>Envio único registrado!</strong> Seu Placement Test foi recebido e está em análise pelo professor.
+        <strong>Envio único registrado!</strong> Seu Placement Test foi recebido e está em revisão pelo professor.
       </div>
-      <p>O resultado detalhado fica disponível apenas na área do professor. Caso deseje uma cópia em PDF após a correção, basta solicitar diretamente durante ou após a aula.</p>
+      <p>Assim que o professor concluir a correção manual e liberar o diagnóstico, seu resultado aparecerá diretamente nesta página.</p>
       <p id="submittedMeta" style="font-size:0.84rem; margin-bottom:20px;"></p>
       <a class="btn btn-primary" style="width:100%;" href="./portal.html">Voltar ao Meu Portal</a>
     </div>
   </main>
 
+  <main id="viewResult" class="wrap hidden">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:14px;">
+        <span class="brand-badge" style="width:58px; height:58px;"><img src="./logo-lk.jpg" alt="LK English Classes" /></span>
+        <div>
+          <h1 style="font-size:1.35rem; color:var(--primary); margin:0;">Resultado do Placement Test</h1>
+          <p id="resMeta" style="color:var(--muted); font-size:0.85rem; margin:2px 0 0;"></p>
+        </div>
+      </div>
+
+      <div id="resStatsGrid" class="res-grid">
+        <div class="res-stat">
+          <div class="res-stat-label">Início Recomendado</div>
+          <div id="resStartUnit" class="res-stat-val">—</div>
+        </div>
+        <div id="resScoreBox" class="res-stat">
+          <div class="res-stat-label">Aproveitamento</div>
+          <div id="resScoreVal" class="res-stat-val">—</div>
+        </div>
+      </div>
+
+      <div id="resReviewBox" class="alert alert-warn" style="margin-bottom:14px;">
+        <strong>Unidades para revisão prévia:</strong> <span id="resReviewUnits"></span>
+      </div>
+
+      <div id="resNotesBox" class="alert alert-info hidden" style="margin-bottom:16px;">
+        <strong>Observações do Professor:</strong>
+        <p id="resNotes" style="margin:6px 0 0; white-space:pre-wrap;"></p>
+      </div>
+
+      <div id="resBandsSection" class="hidden" style="margin-top:18px;">
+        <h2 style="font-size:1rem; color:var(--primary); margin-bottom:4px;">Desempenho por Bloco (<em>English Grammar in Use</em>)</h2>
+        <div id="resBandsGrid" class="res-bands"></div>
+      </div>
+
+      <p style="font-size:0.84rem; color:var(--muted); margin:20px 0 16px;">
+        Este teste é de envio único. O detalhamento questão por questão fica com o professor e pode ser revisado juntos em aula.
+      </p>
+      <a class="btn btn-primary" href="./portal.html">Voltar ao Meu Portal</a>
+    </div>
+  </main>
   <main id="viewTest" class="wrap hidden">
     <div class="card" style="padding:20px 24px;">
       <div class="progress-head">
@@ -912,11 +1001,10 @@ let timerInterval = null;
     }
 
     function setOnlyView(id) {
-      ["viewLoading", "viewLogin", "viewTeacherNotice", "viewInactive", "viewSubmitted", "viewTest"].forEach((v) => {
+      ["viewLoading", "viewLogin", "viewTeacherNotice", "viewInactive", "viewSubmitted", "viewResult", "viewTest"].forEach((v) => {
         $(v).classList.toggle("hidden", v !== id);
       });
       if (id !== "viewTest") stopTimer();
-  
     }
 
     function renderStepDots() {
@@ -1124,6 +1212,57 @@ let timerInterval = null;
 
     $("btnLogout").addEventListener("click", () => signOut(auth));
 
+    function renderPublishedResult(pub, sub) {
+      const subTs = sub?.submittedAt;
+      const subDt = subTs && typeof subTs.toDate === "function" ? subTs.toDate().toLocaleString("pt-BR") : "";
+      const pubTs = pub?.publishedAt;
+      const pubDt = pubTs && typeof pubTs.toDate === "function" ? pubTs.toDate().toLocaleDateString("pt-BR") : "";
+      const dur = typeof sub?.durationSeconds === "number" ? formatDuration(sub.durationSeconds) : "";
+
+      const metaParts = [];
+      if (subDt) metaParts.push(`Enviado em ${subDt}`);
+      if (dur) metaParts.push(`Duração: ${dur}`);
+      if (pubDt) metaParts.push(`Liberado em ${pubDt}`);
+      $("resMeta").textContent = metaParts.join(" • ");
+
+      $("resStartUnit").textContent = pub.startUnit || "A definir com o professor";
+
+      const showScore = pub.showScore !== false && Number(pub.gradedCount) > 0;
+      $("resScoreBox").classList.toggle("hidden", !showScore);
+      $("resStatsGrid").style.gridTemplateColumns = showScore ? "" : "1fr";
+      if (showScore) {
+        $("resScoreVal").textContent = `${pub.score}/${pub.gradedCount} (${pub.percent}%)`;
+      }
+
+      $("resReviewUnits").textContent = pub.reviewUnits || "Nenhuma revisão prévia necessária";
+
+      const notes = String(pub.notes || "").trim();
+      $("resNotesBox").classList.toggle("hidden", !notes);
+      $("resNotes").textContent = notes;
+
+      const bands = Array.isArray(pub.bandSummary) ? pub.bandSummary.filter((b) => b.graded > 0) : [];
+      $("resBandsSection").classList.toggle("hidden", !showScore || bands.length === 0);
+      if (showScore && bands.length > 0) {
+        $("resBandsGrid").innerHTML = bands.map((b) => {
+          const pct = Math.round(Number(b.pct) || 0);
+          const color = pct >= 80 ? "#198754" : pct >= 65 ? "#d99b00" : "#c62828";
+          return `
+            <div class="res-band">
+              <div style="display:flex; justify-content:space-between; gap:6px;">
+                <strong>${esc(b.label)}</strong>
+                <span style="font-weight:800; color:${color};">${pct}%</span>
+              </div>
+              <div style="color:var(--muted); font-size:0.78rem; margin-top:2px;">${esc(b.score)}/${esc(b.graded)} pts</div>
+              <div class="res-band-bar"><div style="width:${pct}%; background:${color};"></div></div>
+            </div>`;
+        }).join("");
+      } else {
+        $("resBandsGrid").innerHTML = "";
+      }
+
+      setOnlyView("viewResult");
+    }
+
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       $("btnLogout").classList.toggle("hidden", !user);
@@ -1141,12 +1280,22 @@ let timerInterval = null;
           setOnlyView("viewInactive");
           return;
         }
-      } catch {}
+      } catch (err) {
+        console.error(err);
+      }
       try {
-        try {
         const subSnap = await getDoc(doc(db, "levelingSubmissions", user.uid));
         if (subSnap.exists()) {
           const subData = subSnap.data();
+          try {
+            const pubSnap = await getDoc(doc(db, "levelingPublished", user.uid));
+            if (pubSnap.exists()) {
+              renderPublishedResult(pubSnap.data(), subData);
+              return;
+            }
+          } catch (pubErr) {
+            console.error(pubErr);
+          }
           const ts = subData.submittedAt;
           const dt = ts && typeof ts.toDate === "function" ? ts.toDate().toLocaleString("pt-BR") : "registrado";
           const dur = typeof subData.durationSeconds === "number" ? ` • Duração: ${formatDuration(subData.durationSeconds)}` : "";
@@ -1162,15 +1311,6 @@ let timerInterval = null;
       renderStep();
       setOnlyView("viewTest");
       startTimer(user.uid);
-          return;
-        }
-      } catch (err) {
-        console.error(err);
-      }
-      loadDraft(user.uid);
-      currentStep = 0;
-      renderStep();
-      setOnlyView("viewTest");
     });
   </script>
 </body>
