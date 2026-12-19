@@ -402,6 +402,37 @@
       font-weight: 600;
       word-break: break-word;
     }
+    .ev-row { align-items: center; }
+    .meet-btn {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #142c5c;
+      color: #fff;
+      text-decoration: none;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .meet-btn:hover { background: #1c3d7d; }
+    .meet-mini {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #142c5c;
+      text-decoration: none;
+      background: #fff;
+      border: 1px solid #b8c9e8;
+      border-radius: 999px;
+      padding: 0 5px;
+      line-height: 1.35;
+    }
+    .meet-mini:hover { background: #edf2fb; }
 
     /* Forms */
     .field { margin-bottom: 14px; }
@@ -1123,6 +1154,10 @@
     }
 
     function nextHourStr(hourStr) {
+      function safeMeetUrl(url) {
+      const s = String(url || "").trim();
+      return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : "";
+    }
       const h = parseInt(hourStr, 10);
       return `${String(h + 1).padStart(2, "0")}:00`;
     }
@@ -1309,7 +1344,11 @@
               const range = ev.start === "Dia inteiro" ? "Dia inteiro" : (ev.end ? `${ev.start}–${ev.end}` : ev.start);
               const showTime = ev.start === "Dia inteiro" || ev.start !== h || (ev.end && ev.end !== nextH);
               const label = showTime ? `${ev.title} (${range})` : ev.title;
-              chips.push(`<span class="mini-chip chip-busy" title="${esc(`${ev.title} — ${range}`)}">${esc(label)}</span>`);
+              const meetHref = safeMeetUrl(ev.meetLink);
+              const meetTag = meetHref
+                ? `<a class="meet-mini" href="${esc(meetHref)}" target="_blank" rel="noopener noreferrer" title="Abrir sala do Meet">Meet ↗</a>`
+                : "";
+              chips.push(`<span class="mini-chip chip-busy" title="${esc(`${ev.title} — ${range}`)}">${esc(label)}${meetTag}</span>`);
             });
           } else if (isBusy) {
             chips.push(`<span class="mini-chip chip-busy">Ocupado</span>`);
@@ -1355,12 +1394,12 @@
         if (privEvents.length) {
           bodyHtml = `<div class="ev-list">${privEvents.map((ev) => {
             const timeTxt = ev.allDay ? "Dia inteiro" : (ev.end ? `${ev.start}–${ev.end}` : ev.start);
-            return `<div class="ev-row ${ev.allDay ? "allday" : ""}"><span class="ev-time">${esc(timeTxt)}</span><span class="ev-title">${esc(ev.title)}</span></div>`;
+            const meetHref = safeMeetUrl(ev.meetLink);
+            const meetBtn = meetHref
+              ? `<a class="meet-btn" href="${esc(meetHref)}" target="_blank" rel="noopener noreferrer">Meet ↗</a>`
+              : "";
+            return `<div class="ev-row ${ev.allDay ? "allday" : ""}"><span class="ev-time">${esc(timeTxt)}</span><span class="ev-title">${esc(ev.title)}</span>${meetBtn}</div>`;
           }).join("")}</div>`;
-        } else if (busyHours.length) {
-          bodyHtml = busyHours.map((h) => `<span class="slot-chip">${esc(h)}</span>`).join("");
-        } else {
-          bodyHtml = `<span class="muted-sm">Sem compromissos registrados</span>`;
         }
 
         const dayStudents = profiles
