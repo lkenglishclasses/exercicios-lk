@@ -234,7 +234,6 @@
     .stat-val { font-size: 1.3rem; font-weight: 800; color: var(--primary); }
     .stat-val.ok { color: var(--ok-text); }
     .stat-val.warn { color: var(--warn-text); }
-    .stat-val.bad { color: var(--bad-text); }
 
     /* Toolbar & Tables */
     .toolbar {
@@ -264,7 +263,6 @@
       vertical-align: middle;
     }
     table.data tr:last-child td { border-bottom: none; }
-    .row-actions { display: inline-flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
     .muted-sm { color: var(--muted); font-size: 0.79rem; }
 
     /* Weekly Grid */
@@ -276,7 +274,7 @@
     table.week-grid {
       width: 100%;
       border-collapse: collapse;
-      min-width: 720px;
+      min-width: 780px;
       font-size: 0.8rem;
     }
     table.week-grid th, table.week-grid td {
@@ -285,7 +283,8 @@
       padding: 6px;
       text-align: left;
       vertical-align: top;
-      min-width: 108px;
+      min-width: 120px;
+      max-width: 180px;
     }
     table.week-grid th:last-child, table.week-grid td:last-child { border-right: none; }
     table.week-grid tr:last-child td { border-bottom: none; }
@@ -311,11 +310,13 @@
     .mini-chip {
       display: inline-block;
       padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 0.7rem;
+      border-radius: 8px;
+      font-size: 0.71rem;
       font-weight: 700;
       margin: 2px 2px 0 0;
       line-height: 1.3;
+      max-width: 100%;
+      word-break: break-word;
     }
     .chip-busy { background: #d5e1f7; color: #142c5c; }
     .chip-stu { background: #e7f6ec; color: #136c38; }
@@ -370,6 +371,36 @@
       font-size: 0.74rem;
       font-weight: 700;
       margin: 2px 3px 2px 0;
+    }
+    .ev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ev-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      background: #eef2fa;
+      border-left: 3px solid var(--primary);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+    }
+    .ev-row.allday {
+      background: #f0f1f5;
+      border-left-color: #7c8799;
+    }
+    .ev-time {
+      font-weight: 800;
+      color: var(--primary);
+      white-space: nowrap;
+      font-size: 0.75rem;
+    }
+    .ev-title {
+      color: var(--text);
+      font-weight: 600;
+      word-break: break-word;
     }
 
     /* Forms */
@@ -582,15 +613,16 @@
           <div class="toolbar">
             <div>
               <h2>Grade Semanal de Ocupação</h2>
-              <p class="card-sub" style="margin-bottom:0;">Cruza os horários ocupados da sua Google Agenda (<code>recurringBusy</code>) com a disponibilidade informada pelos alunos no portal.</p>
+              <p class="card-sub" style="margin-bottom:0;">Os nomes dos compromissos ficam em <code>calendarPrivate/snapshot</code> (visível só para você); os alunos continuam vendo apenas <em>Ocupado</em>.</p>
             </div>
             <div class="toolbar-group">
               <button id="btnQuickSync" class="btn btn-primary btn-sm" type="button">Sincronizar Agenda</button>
               <button id="btnRefreshAll" class="btn btn-sm" type="button">Atualizar</button>
             </div>
           </div>
+          <div id="privateHint" class="alert alert-info hidden"></div>
           <div class="legend-row">
-            <span><span class="legend-dot" style="background:#d5e1f7;"></span>Ocupado no Google Agenda</span>
+            <span><span class="legend-dot" style="background:#d5e1f7;"></span>Compromisso / aula fixa no Google Agenda</span>
             <span><span class="legend-dot" style="background:#e7f6ec; border:1px solid #b4e2c6;"></span>Aluno(a) no portal (confirma slot ocupado)</span>
             <span><span class="legend-dot" style="background:#fff6dc; border:1px solid #f0d788;"></span>Aluno(a) marcou, mas livre no Google Agenda</span>
             <span><span class="legend-dot" style="background:#e1e4ea;"></span>Bloqueado nas suas regras</span>
@@ -602,7 +634,7 @@
           <div class="toolbar">
             <div>
               <h2>Próximos 14 dias</h2>
-              <p class="card-sub" style="margin-bottom:0;">Horários ocupados por data específica, alunos previstos pelos dias fixos (<code>billingProfiles</code>) e alertas de feriado.</p>
+              <p class="card-sub" style="margin-bottom:0;">Compromissos reais por data (fixos e pontuais), alunos previstos pelos dias fixos (<code>billingProfiles</code>) e alertas de feriado.</p>
             </div>
             <div class="toolbar-group">
               <label class="muted-sm" for="ovStartDate">A partir de:</label>
@@ -690,7 +722,7 @@
       <div id="tabSettings" class="hidden">
         <div class="card">
           <h2>Regras da Agenda Interativa</h2>
-          <p class="card-sub">Salvo em <code>settings/schedule</code>. Essas regras guiarão a tela do aluno (<code>agenda.html</code>) e a validação do <code>Code.gs</code> v2.</p>
+          <p class="card-sub">Salvo em <code>settings/schedule</code>. Essas regras guiarão a tela do aluno (<code>agenda.html</code>) e a validação do <code>Code.gs</code>.</p>
           <form id="cfgForm">
             <div class="field-row-3">
               <div class="field">
@@ -749,7 +781,7 @@
         <div class="card">
           <h3>Ponte do Google Agenda (Apps Script)</h3>
           <div class="alert alert-info">
-            Usa o mesmo endereço salvo no <code>financeiro-professor.html</code> (chave <code>lk_calendar_sync_url</code> neste navegador). Cole a URL original terminada em <code>/exec</code> (sem <code>/u/2/</code>).
+            Usa o mesmo endereço salvo no <code>financeiro-professor.html</code> (chave <code>lk_calendar_sync_url</code> neste navegador). A sincronização deste painel envia seu token de login do Firebase por <code>POST</code> para buscar os nomes com segurança.
           </div>
           <div class="field">
             <label class="fl" for="cfgScriptUrl">URL do Web App (/exec)</label>
@@ -761,7 +793,7 @@
           </div>
           <div id="syncHint" class="alert hidden" style="margin-top:12px; margin-bottom:0;"></div>
           <details id="manualJsonDetails" style="margin-top:14px; font-size:0.84rem; color:var(--muted);">
-            <summary style="cursor:pointer; font-weight:600; color:var(--primary);">Alternativa: colar JSON da Agenda manualmente</summary>
+            <summary style="cursor:pointer; font-weight:600; color:var(--primary);">Alternativa: colar JSON anonimizado manualmente</summary>
             <textarea id="manualJsonInput" class="input" rows="3" placeholder="Cole aqui o JSON retornado pelo link /exec..." style="margin-top:8px;"></textarea>
             <button id="btnImportManualJson" class="btn btn-sm" type="button" style="margin-top:8px;">Importar JSON</button>
           </details>
@@ -817,7 +849,7 @@
     </div>
   </div>
 
-  <!-- MODAL: REGISTRAR / EDITAR TROCA MANUAL -->
+  <!-- MODAL: REGISTRAR TROCA MANUAL -->
   <div id="logModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-head">
@@ -936,7 +968,7 @@
     ];
     const DAY_KEYS_ALL = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
     const DAY_NAMES_ALL = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-    const ALL_HOURS = Array.from({ length: 14 }, (_, i) => `${String(i + 8).padStart(2, "0")}:00`);
+    const ALL_HOURS = Array.from({ length: 15 }, (_, i) => `${String(i + 7).padStart(2, "0")}:00`);
 
     const TYPE_LABELS = {
       reschedule_once: "Remarcação pontual",
@@ -954,13 +986,14 @@
     let profilesMap = {};
     let billingMap = {};
     let calendarSnap = { updatedAt: "", busyByDate: {}, recurringBusy: {}, holidays: [] };
+    let calendarPrivate = { updatedAt: "", eventsByDate: {}, recurringEvents: {} };
     let scheduleCfg = {
       minCancelHours: 12,
       minBookAheadHours: 4,
       bookingWindowMode: "30_days",
       maxAutoReschedulesPerClass: 1,
       workDays: ["seg", "ter", "qua", "qui", "sex", "sab"],
-      hourStart: 8,
+      hourStart: 7,
       hourEnd: 21,
       blockedHours: [],
       allowMinorsReschedule: false,
@@ -968,7 +1001,8 @@
     };
     let requests = [];
     let logs = [];
-    let missingRules = false;
+    let missingAgendaRules = false;
+    let missingPrivateRules = false;
     let activeReqId = null;
 
     const $ = (id) => document.getElementById(id);
@@ -1088,6 +1122,11 @@
       return `<span class="badge badge-warn">Pendente</span>`;
     }
 
+    function nextHourStr(hourStr) {
+      const h = parseInt(hourStr, 10);
+      return `${String(h + 1).padStart(2, "0")}:00`;
+    }
+
     // Init static UI
     $("ovStartDate").value = todayISO();
     $("logMonth").value = currentMonthStr();
@@ -1114,7 +1153,8 @@
 
     // Load data
     async function loadAll() {
-      missingRules = false;
+      missingAgendaRules = false;
+      missingPrivateRules = false;
       try {
         const [profSnap, bpSnap, calSnap, cfgSnap] = await Promise.all([
           getDocs(collection(db, "profiles")),
@@ -1145,6 +1185,17 @@
       }
 
       try {
+        const privSnap = await getDoc(doc(db, "calendarPrivate", "snapshot"));
+        calendarPrivate = privSnap.exists()
+          ? { updatedAt: "", eventsByDate: {}, recurringEvents: {}, ...privSnap.data() }
+          : { updatedAt: "", eventsByDate: {}, recurringEvents: {} };
+      } catch (err) {
+        console.warn("Regra de calendarPrivate pendente:", err);
+        missingPrivateRules = true;
+        calendarPrivate = { updatedAt: "", eventsByDate: {}, recurringEvents: {} };
+      }
+
+      try {
         const [reqSnap, logSnap] = await Promise.all([
           getDocs(collection(db, "scheduleRequests")),
           getDocs(collection(db, "rescheduleLogs"))
@@ -1165,14 +1216,17 @@
           });
       } catch (err) {
         console.warn("Coleções da agenda ainda sem regra publicada:", err);
-        missingRules = true;
+        missingAgendaRules = true;
         requests = [];
         logs = [];
       }
 
+      const msgs = [];
+      if (missingPrivateRules) msgs.push("Publique a regra <code>calendarPrivate</code> no Firebase Console para salvar e ver os nomes dos compromissos.");
+      if (missingAgendaRules) msgs.push("Publique as regras <code>scheduleRequests</code> e <code>rescheduleLogs</code> para ativar as abas <em>Solicitações</em> e <em>Histórico de Trocas</em>.");
       const warnEl = $("rulesWarning");
-      if (missingRules) {
-        warnEl.innerHTML = `<strong>Atenção:</strong> publique as regras de <code>scheduleRequests</code> e <code>rescheduleLogs</code> no Firebase Console para ativar as abas <em>Solicitações</em> e <em>Histórico de Trocas</em>. A <em>Visão da Agenda</em> e a sincronização já estão funcionando normalmente.`;
+      if (msgs.length) {
+        warnEl.innerHTML = `<strong>Atenção:</strong> ${msgs.join(" ")}`;
         warnEl.classList.remove("hidden");
       } else {
         warnEl.classList.add("hidden");
@@ -1200,16 +1254,24 @@
       const recCount = WEEKDAYS.reduce((acc, w) => acc + ((calendarSnap.recurringBusy?.[w.key] || []).length), 0);
       $("stRecurringCount").textContent = recCount;
       $("stLastSync").textContent = calendarSnap.updatedAt ? formatShortTs(calendarSnap.updatedAt) : "Pendente";
+
+      const pHint = $("privateHint");
+      const hasPrivate = Object.keys(calendarPrivate.eventsByDate || {}).length > 0 || Object.keys(calendarPrivate.recurringEvents || {}).length > 0;
+      if (!missingPrivateRules && !hasPrivate) {
+        pHint.textContent = "Para ver os nomes dos alunos e compromissos (em vez de apenas Ocupado), atualize o Code.gs e clique em Sincronizar Agenda.";
+        pHint.classList.remove("hidden");
+      } else {
+        pHint.classList.add("hidden");
+      }
     }
 
     // Weekly grid
     function renderWeeklyGrid() {
-      const hStart = Number(scheduleCfg.hourStart ?? 8);
+      const hStart = Number(scheduleCfg.hourStart ?? 7);
       const hEnd = Number(scheduleCfg.hourEnd ?? 21);
       const blockedSet = new Set(Array.isArray(scheduleCfg.blockedHours) ? scheduleCfg.blockedHours : []);
       const workDaysSet = new Set(Array.isArray(scheduleCfg.workDays) && scheduleCfg.workDays.length ? scheduleCfg.workDays : WEEKDAYS.map((w) => w.key));
 
-      // Mapear disponibilidade informada pelos alunos ativos/pausados
       const availLookup = {};
       profiles.forEach((p) => {
         const st = p.accountStatus || "active";
@@ -1234,22 +1296,35 @@
       const rows = ALL_HOURS.map((h) => {
         const hNum = parseInt(h, 10);
         const outOfHours = hNum < hStart || hNum > hEnd;
+        const nextH = nextHourStr(h);
         const cells = WEEKDAYS.map((w) => {
           const isBusy = (calendarSnap.recurringBusy?.[w.key] || []).includes(h);
+          const privList = calendarPrivate.recurringEvents?.[w.key]?.[h] || [];
           const isBlocked = outOfHours || blockedSet.has(h) || !workDaysSet.has(w.key);
           const stus = availLookup[`${w.key}_${h}`] || [];
 
           const chips = [];
-          if (isBusy) chips.push(`<span class="mini-chip chip-busy">Ocupado</span>`);
-          if (isBlocked && !isBusy) chips.push(`<span class="mini-chip chip-block">Bloqueado</span>`);
+          if (privList.length) {
+            privList.forEach((ev) => {
+              const range = ev.start === "Dia inteiro" ? "Dia inteiro" : (ev.end ? `${ev.start}–${ev.end}` : ev.start);
+              const showTime = ev.start === "Dia inteiro" || ev.start !== h || (ev.end && ev.end !== nextH);
+              const label = showTime ? `${ev.title} (${range})` : ev.title;
+              chips.push(`<span class="mini-chip chip-busy" title="${esc(`${ev.title} — ${range}`)}">${esc(label)}</span>`);
+            });
+          } else if (isBusy) {
+            chips.push(`<span class="mini-chip chip-busy">Ocupado</span>`);
+          }
+          if (isBlocked && !isBusy && !privList.length) {
+            chips.push(`<span class="mini-chip chip-block">Bloqueado</span>`);
+          }
           stus.forEach((s) => {
-            const cls = isBusy ? "chip-stu" : "chip-stu-warn";
+            const cls = (isBusy || privList.length) ? "chip-stu" : "chip-stu-warn";
             const durTxt = s.dur !== 60 ? ` (${formatDuration(s.dur)})` : "";
             const title = `${s.full}${durTxt} — ${s.status === "paused" ? "pausado" : "ativo"}`;
             chips.push(`<span class="mini-chip ${cls}" title="${esc(title)}">${esc(s.name)}</span>`);
           });
 
-          const tdCls = isBusy ? "cell-busy" : (isBlocked ? "cell-blocked" : "cell-free");
+          const tdCls = (isBusy || privList.length) ? "cell-busy" : (isBlocked ? "cell-blocked" : "cell-free");
           return `<td class="${tdCls}">${chips.join("") || `<span class="muted-sm" style="opacity:0.4;">—</span>`}</td>`;
         }).join("");
         return `<tr><td class="hour-col">${h}</td>${cells}</tr>`;
@@ -1272,8 +1347,21 @@
         const dow = cur.getDay();
         const dk = DAY_KEYS_ALL[dow];
         const holName = holMap[iso] || "";
+        const privEvents = calendarPrivate.eventsByDate?.[iso] || [];
         const busyHours = calendarSnap.busyByDate?.[iso] || [];
         const gcalUrl = `https://calendar.google.com/calendar/r/day/${cur.getFullYear()}/${cur.getMonth() + 1}/${cur.getDate()}`;
+
+        let bodyHtml = "";
+        if (privEvents.length) {
+          bodyHtml = `<div class="ev-list">${privEvents.map((ev) => {
+            const timeTxt = ev.allDay ? "Dia inteiro" : (ev.end ? `${ev.start}–${ev.end}` : ev.start);
+            return `<div class="ev-row ${ev.allDay ? "allday" : ""}"><span class="ev-time">${esc(timeTxt)}</span><span class="ev-title">${esc(ev.title)}</span></div>`;
+          }).join("")}</div>`;
+        } else if (busyHours.length) {
+          bodyHtml = busyHours.map((h) => `<span class="slot-chip">${esc(h)}</span>`).join("");
+        } else {
+          bodyHtml = `<span class="muted-sm">Sem compromissos registrados</span>`;
+        }
 
         const dayStudents = profiles
           .filter((p) => (p.accountStatus || "active") === "active" && Array.isArray(billingMap[p.uid]?.weekdays) && billingMap[p.uid].weekdays.includes(dk))
@@ -1282,12 +1370,8 @@
             return `${p.firstName || "Aluno"}${dur !== 60 ? ` (${formatDuration(dur)})` : ""}`;
           });
 
-        const busyHtml = busyHours.length
-          ? busyHours.map((h) => `<span class="slot-chip">${esc(h)}</span>`).join("")
-          : `<span class="muted-sm">Sem horários ocupados registrados</span>`;
-
         const stuHtml = dayStudents.length
-          ? `<div class="muted-sm" style="margin-top:6px;"><strong>Alunos fixos (${dk}):</strong> ${esc(dayStudents.join(", "))}</div>`
+          ? `<div class="muted-sm" style="margin-top:7px;"><strong>Alunos fixos (${dk}):</strong> ${esc(dayStudents.join(", "))}</div>`
           : "";
 
         cards.push(`
@@ -1299,7 +1383,7 @@
               </div>
               <a class="btn btn-sm" href="${gcalUrl}" target="_blank" rel="noopener noreferrer" style="padding:4px 9px; font-size:0.75rem;">Abrir ↗</a>
             </div>
-            <div>${busyHtml}</div>
+            ${bodyHtml}
             ${stuHtml}
           </div>`);
       }
@@ -1313,7 +1397,7 @@
       const filter = $("reqFilterStatus").value;
       const q = $("reqSearch").value.trim().toLowerCase();
 
-      if (missingRules) {
+      if (missingAgendaRules) {
         $("reqTableBody").innerHTML = `<tr><td colspan="6" class="muted-sm">Publique as regras de <code>scheduleRequests</code> no Firestore para visualizar solicitações.</td></tr>`;
         return;
       }
@@ -1330,18 +1414,15 @@
         return;
       }
 
-      $("reqTableBody").innerHTML = filtered.map((r) => {
-        const st = r.status || "pending";
-        return `
-          <tr>
-            <td><strong>${esc(studentName(r.uid, r.studentName))}</strong><br><span class="muted-sm">${esc(r.studentEmail || profilesMap[r.uid]?.email || "")}</span></td>
-            <td><span class="badge badge-info">${esc(TYPE_LABELS[r.type] || r.type || "Ajuste")}</span></td>
-            <td>${esc(r.originalSlot || "—")} <span class="muted-sm">→</span> <strong>${esc(r.requestedSlot || "—")}</strong></td>
-            <td class="muted-sm">${formatShortTs(r.createdAt)}</td>
-            <td>${reqStatusBadge(st)}</td>
-            <td style="text-align:right;"><button class="btn btn-sm btn-primary" data-open-req="${esc(r.id)}" type="button">Analisar</button></td>
-          </tr>`;
-      }).join("");
+      $("reqTableBody").innerHTML = filtered.map((r) => `
+        <tr>
+          <td><strong>${esc(studentName(r.uid, r.studentName))}</strong><br><span class="muted-sm">${esc(r.studentEmail || profilesMap[r.uid]?.email || "")}</span></td>
+          <td><span class="badge badge-info">${esc(TYPE_LABELS[r.type] || r.type || "Ajuste")}</span></td>
+          <td>${esc(r.originalSlot || "—")} <span class="muted-sm">→</span> <strong>${esc(r.requestedSlot || "—")}</strong></td>
+          <td class="muted-sm">${formatShortTs(r.createdAt)}</td>
+          <td>${reqStatusBadge(r.status || "pending")}</td>
+          <td style="text-align:right;"><button class="btn btn-sm btn-primary" data-open-req="${esc(r.id)}" type="button">Analisar</button></td>
+        </tr>`).join("");
     }
 
     $("reqFilterStatus").addEventListener("change", renderRequests);
@@ -1356,8 +1437,7 @@
       const r = requests.find((x) => x.id === reqId);
       if (!r) return;
       activeReqId = reqId;
-      const nm = studentName(r.uid, r.studentName);
-      $("rmTitle").textContent = `Solicitação — ${nm}`;
+      $("rmTitle").textContent = `Solicitação — ${studentName(r.uid, r.studentName)}`;
       $("rmSub").textContent = `Enviada em ${formatTimestamp(r.createdAt)}`;
       $("rmDetails").innerHTML = `
         <div><div class="kv-label">Tipo</div><div class="kv-val">${esc(TYPE_LABELS[r.type] || r.type || "Ajuste")}</div></div>
@@ -1385,7 +1465,6 @@
       } else {
         waLink.classList.add("hidden");
       }
-
       $("reqModal").classList.remove("hidden");
     }
 
@@ -1465,7 +1544,7 @@
       const month = $("logMonth").value || currentMonthStr();
       const q = $("logSearch").value.trim().toLowerCase();
 
-      if (missingRules) {
+      if (missingAgendaRules) {
         $("logTableBody").innerHTML = `<tr><td colspan="6" class="muted-sm">Publique as regras de <code>rescheduleLogs</code> no Firestore para registrar trocas.</td></tr>`;
         return;
       }
@@ -1485,9 +1564,7 @@
       $("logTableBody").innerHTML = filtered.map((l) => {
         const fromTxt = [l.fromDate ? formatDateBR(l.fromDate) : "", l.fromTime || ""].filter(Boolean).join(" ") || "—";
         const toTxt = [l.toDate ? formatDateBR(l.toDate) : "", l.toTime || ""].filter(Boolean).join(" ") || "—";
-        const ruleBadge = l.within12hRule !== false
-          ? `<span class="badge badge-ok">≥ 12h</span>`
-          : `<span class="badge badge-warn">Exceção</span>`;
+        const ruleBadge = l.within12hRule !== false ? `<span class="badge badge-ok">≥ 12h</span>` : `<span class="badge badge-warn">Exceção</span>`;
         const srcTxt = l.source === "auto" ? "Automática" : l.source === "request" ? "Solicitação" : "Manual";
         return `
           <tr>
@@ -1521,7 +1598,7 @@
 
     // New manual log modal
     $("btnNewLog").addEventListener("click", () => {
-      if (missingRules) {
+      if (missingAgendaRules) {
         alert("Publique primeiro as regras de rescheduleLogs no Firebase Console.");
         return;
       }
@@ -1610,7 +1687,7 @@
       $("cfgMinBook").value = scheduleCfg.minBookAheadHours ?? 4;
       $("cfgWindow").value = scheduleCfg.bookingWindowMode || "30_days";
       $("cfgMaxResched").value = scheduleCfg.maxAutoReschedulesPerClass ?? 1;
-      $("cfgHourStart").value = scheduleCfg.hourStart ?? 8;
+      $("cfgHourStart").value = scheduleCfg.hourStart ?? 7;
       $("cfgHourEnd").value = scheduleCfg.hourEnd ?? 21;
       $("cfgAllowMinors").checked = Boolean(scheduleCfg.allowMinorsReschedule);
       $("cfgNotice").value = scheduleCfg.studentNotice || "";
@@ -1663,7 +1740,7 @@
       }
     });
 
-    // Calendar sync (reutiliza mesmo formato e chave localStorage do financeiro-professor.html)
+    // Calendar sync
     $("btnSaveScriptUrl").addEventListener("click", () => {
       let url = $("cfgScriptUrl").value.trim();
       if (url) {
@@ -1674,7 +1751,7 @@
       showToast(url ? "URL salva neste navegador!" : "URL removida deste navegador.");
     });
 
-    async function mergeAndSaveCalendarJson(data) {
+    async function savePublicSnapshot(data) {
       if (!data || typeof data !== "object" || !data.busyByDate) {
         throw new Error("Formato JSON inválido.");
       }
@@ -1703,9 +1780,20 @@
       };
       await setDoc(doc(db, "calendarPublic", "snapshot"), nextSnap);
       calendarSnap = nextSnap;
-      renderStats();
-      renderWeeklyGrid();
-      renderNextDays();
+    }
+
+    async function savePrivateSnapshot(priv) {
+      if (!priv || typeof priv !== "object") return false;
+      const nextPrivate = {
+        updatedAt: priv.updatedAt || new Date().toISOString(),
+        timezone: priv.timezone || "America/Sao_Paulo",
+        eventsByDate: priv.eventsByDate || {},
+        recurringEvents: priv.recurringEvents || {}
+      };
+      await setDoc(doc(db, "calendarPrivate", "snapshot"), nextPrivate);
+      calendarPrivate = nextPrivate;
+      missingPrivateRules = false;
+      return true;
     }
 
     async function runSync() {
@@ -1731,16 +1819,46 @@
       $("btnQuickSync").disabled = true;
       $("btnSyncFromTab").disabled = true;
       try {
-        const res = await fetch(url, { redirect: "follow" });
+        const idToken = await auth.currentUser.getIdToken();
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "teacherSync", idToken }),
+          redirect: "follow"
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        await mergeAndSaveCalendarJson(data);
-        showToast("Agenda sincronizada!");
+
+        if (!data || data.ok === false || !data.publicData) {
+          throw new Error(data?.error || "Resposta inesperada. Confirme se publicou uma Nova versão do Code.gs.");
+        }
+
+        await savePublicSnapshot(data.publicData);
+        let privOk = true;
+        try {
+          await savePrivateSnapshot(data.privateData);
+        } catch (privErr) {
+          console.error(privErr);
+          privOk = false;
+          missingPrivateRules = true;
+        }
+
+        renderStats();
+        renderWeeklyGrid();
+        renderNextDays();
+        if (privOk) {
+          showToast("Agenda sincronizada com nomes dos compromissos!");
+        } else {
+          hint.className = "alert alert-warn";
+          hint.textContent = "Horários públicos sincronizados, mas faltou publicar a regra calendarPrivate no Firestore para salvar os nomes.";
+          hint.classList.remove("hidden");
+          document.querySelector('[data-tab="tabSettings"]').click();
+        }
       } catch (err) {
         console.error(err);
         document.querySelector('[data-tab="tabSettings"]').click();
         hint.className = "alert alert-bad";
-        hint.textContent = "Não foi possível buscar da URL automaticamente. Você pode colar o JSON manualmente logo abaixo.";
+        hint.textContent = `Não foi possível sincronizar os detalhes: ${err.message || err}. Confira se executou autorizarPermissoes e publicou uma Nova versão no Apps Script.`;
         hint.classList.remove("hidden");
         $("manualJsonDetails").open = true;
       } finally {
@@ -1757,7 +1875,16 @@
       const raw = $("manualJsonInput").value.trim();
       if (!raw) return;
       try {
-        await mergeAndSaveCalendarJson(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (parsed.publicData) {
+          await savePublicSnapshot(parsed.publicData);
+          if (parsed.privateData) await savePrivateSnapshot(parsed.privateData);
+        } else {
+          await savePublicSnapshot(parsed);
+        }
+        renderStats();
+        renderWeeklyGrid();
+        renderNextDays();
         $("manualJsonInput").value = "";
         showToast("JSON da Agenda importado!");
       } catch (err) {
