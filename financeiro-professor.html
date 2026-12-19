@@ -127,6 +127,11 @@
     .badge-bad { background: var(--bad-bg); color: var(--bad-text); }
     .badge-info { background: var(--info-bg); color: var(--info-text); }
     .badge-neutral { background: var(--surface-alt); color: var(--muted); }
+    .badge-vip {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f5d061;
+    }
 
     /* Auth */
     .center-wrap {
@@ -579,6 +584,7 @@
                 <option value="configured">Configurados</option>
                 <option value="missing">Falta configurar</option>
                 <option value="hidden">Ocultos do aluno</option>
+                <option value="vip">Somente VIP / Gratuidade</option>
               </select>
             </div>
           </div>
@@ -793,6 +799,13 @@
             <input id="bpEnabled" type="checkbox" checked />
             <strong>Incluir este aluno na geração mensal de cobranças</strong>
           </label>
+        </div>
+        <div class="field" style="background:#fffbeb; border:1px solid #f5d061; border-radius:12px; padding:11px 14px;">
+          <label class="check-item">
+            <input id="bpIsVip" type="checkbox" />
+            <strong>★ Aluno(a) VIP (gratuidade / fora da contabilidade)</strong>
+          </label>
+          <div class="muted-sm" style="margin-left:23px;">Exibe a tag VIP no painel e mantém o aluno fora da geração mensal e dos totais financeiros.</div>
         </div>
         <div class="field">
           <label class="fl">Dias fixos de aula na semana *</label>
@@ -1354,6 +1367,9 @@
     $("bpDueRule").addEventListener("change", toggleBpFields);
     $("payStatus").addEventListener("change", togglePayPaidFields);
     $("bpWeekdaysBox").addEventListener("change", updateBpHint);
+    $("bpIsVip").addEventListener("change", () => {
+      if ($("bpIsVip").checked) $("bpEnabled").checked = false;
+    });
 
     function updateBpHint() {
       const checked = [...document.querySelectorAll('input[name="bpWeekday"]:checked')];
@@ -1652,6 +1668,7 @@
         if (filter === "configured" && !bp) return false;
         if (filter === "missing" && bp) return false;
         if (filter === "hidden" && !bp?.hideFromStudent) return false;
+        if (filter === "vip" && !bp?.isVip) return false;
         if (!q) return true;
         return `${p.firstName || ""} ${p.lastName || ""} ${p.email || ""} ${bp?.payerName || ""}`.toLowerCase().includes(q);
       });
@@ -1669,23 +1686,34 @@
           ? bp.weekdays.map((dk) => WEEKDAYS.find((w) => w.key === dk)?.label || dk).join(", ")
           : `<span class="muted-sm">Não definido</span>`;
         const dur = bp ? formatDuration(bp.durationMinutes) : "—";
+        const isVip = Boolean(bp?.isVip);
         const unitPrice = bp ? getUnitPrice(bp, bp.weekdays?.length || p.classesPerWeek || 1) : null;
-        const priceTxt = bp
-          ? `${formatBRL(unitPrice)}<br><span class="muted-sm">${bp.priceMode === "custom" ? "Fixo" : "Tabela"}</span>`
-          : `<span class="muted-sm">—</span>`;
-        const dueTxt = bp
-          ? (bp.dueRule === "fixed_day" ? `Dia ${bp.dueDay || 15}` : (bp.dueRule === "5th_business_day" ? "5º dia útil" : "Padrão"))
-          : `<span class="muted-sm">—</span>`;
-        const payerTxt = bp?.payerName
-          ? `<strong>${esc(bp.payerName)}</strong>${bp.payerRelation ? ` <span class="muted-sm">(${esc(bp.payerRelation)})</span>` : ""}`
-          : `<span class="muted-sm">Próprio aluno</span>`;
-        const visBadge = bp?.hideFromStudent
-          ? `<br><span class="badge badge-warn" style="margin-top:3px;">Oculto do aluno</span>`
-          : (bp?.billingEnabled === false ? `<br><span class="badge badge-neutral" style="margin-top:3px;">Fora da cobrança</span>` : "");
+        const priceTxt = isVip
+          ? `<span class="badge badge-vip">★VIP</span><br><span class="muted-sm">Gratuidade</span>`
+          : bp?.billingEnabled === false
+            ? `<span class="muted-sm">Isento / Fora</span>`
+            : bp
+              ? `${formatBRL(unitPrice)}<br><span class="muted-sm">${bp.priceMode === "custom" ? "Fixo" : "Tabela"}</span>`
+              : `<span class="muted-sm">—</span>`;
+        const dueTxt = isVip
+          ? `<span class="muted-sm">—</span>`
+          : bp
+            ? (bp.dueRule === "fixed_day" ? `Dia ${bp.dueDay || 15}` : (bp.dueRule === "5th_business_day" ? "5º dia útil" : "Padrão"))
+            : `<span class="muted-sm">—</span>`;
+        const payerTxt = isVip
+          ? `<span class="muted-sm">Sem cobrança</span>`
+          : bp?.payerName
+            ? `<strong>${esc(bp.payerName)}</strong>${bp.payerRelation ? ` <span class="muted-sm">(${esc(bp.payerRelation)})</span>` : ""}`
+            : `<span class="muted-sm">Próprio aluno</span>`;
+        const flags = [];
+        if (bp?.hideFromStudent) flags.push(`<span class="badge badge-warn" style="margin-top:3px;">Oculto do aluno</span>`);
+        if (bp?.billingEnabled === false && !isVip) flags.push(`<span class="badge badge-neutral" style="margin-top:3px;">Fora da cobrança</span>`);
+        const visBadge = flags.length ? `<br>${flags.join(" ")}` : "";
+        const vipNameBadge = isVip ? ` <span class="badge badge-vip" style="margin-left:4px;">★VIP</span>` : "";
 
         return `
           <tr>
-            <td><strong>${esc(p.firstName)} ${esc(p.lastName)}</strong><br><span class="muted-sm">${esc(p.email)} • ${stLabel}</span></td>
+            <td><strong>${esc(p.firstName)} ${esc(p.lastName)}</strong>${vipNameBadge}<br><span class="muted-sm">${esc(p.email)} • ${stLabel}</span></td>
             <td>${days}<br><span class="muted-sm">${dur}</span></td>
             <td>${priceTxt}</td>
             <td>${dueTxt}</td>
@@ -1712,6 +1740,7 @@
       $("bpModalSub").textContent = `${p.email || ""} • Plano do portal: ${p.paymentPlan || "—"} (${p.classesPerWeek || "?"}x/sem.)`;
 
       $("bpEnabled").checked = bp.billingEnabled !== false;
+      $("bpIsVip").checked = Boolean(bp.isVip);
       const initialDays = Array.isArray(bp.weekdays) ? bp.weekdays : suggestWeekdaysFromProfile(p);
       document.querySelectorAll('input[name="bpWeekday"]').forEach((cb) => {
         cb.checked = initialDays.includes(cb.value);
@@ -1744,11 +1773,13 @@
       e.preventDefault();
       if (!editingBpUid) return;
       const weekdays = [...document.querySelectorAll('input[name="bpWeekday"]:checked')].map((el) => el.value);
-      if ($("bpEnabled").checked && !weekdays.length) {
+      const isVip = $("bpIsVip").checked;
+      const billingEnabled = isVip ? false : $("bpEnabled").checked;
+      if (billingEnabled && !weekdays.length) {
         alert("Selecione pelo menos 1 dia fixo de aula.");
         return;
       }
-      if ($("bpPriceMode").value === "custom" && $("bpCustomPrice").value === "") {
+      if (!isVip && $("bpPriceMode").value === "custom" && $("bpCustomPrice").value === "") {
         alert("Informe o valor fixo por aula.");
         return;
       }
@@ -1756,12 +1787,13 @@
       const hideFlag = $("bpHideStudent").checked;
       const payload = {
         uid: editingBpUid,
-        billingEnabled: $("bpEnabled").checked,
+        billingEnabled,
+        isVip,
         weekdays,
         classesPerWeek: weekdays.length || Number(profilesMap[editingBpUid]?.classesPerWeek) || 1,
         durationMinutes: Math.max(15, parseInt($("bpDuration").value, 10) || 60),
         priceMode: $("bpPriceMode").value,
-        customPricePerClass: $("bpPriceMode").value === "custom" ? Number($("bpCustomPrice").value) : null,
+        customPricePerClass: ($("bpPriceMode").value === "custom" && $("bpCustomPrice").value !== "") ? Number($("bpCustomPrice").value) : null,
         dueRule: $("bpDueRule").value,
         dueDay: Math.min(31, Math.max(1, parseInt($("bpDueDay").value, 10) || 15)),
         dueShift: $("bpShift").value,
@@ -1901,7 +1933,7 @@
       const comp = $("pmMonth").value || currentMonthStr();
       const activeStudents = profiles.filter((p) => {
         const bp = billingMap[p.uid];
-        return (p.accountStatus || "active") === "active" && (!bp || bp.billingEnabled !== false);
+        return (p.accountStatus || "active") === "active" && (!bp || (bp.billingEnabled !== false && !bp.isVip));
       });
 
       genPreviewItems = activeStudents.map((p) => {
