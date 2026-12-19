@@ -379,7 +379,7 @@
     }
     .ev-row {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: 8px;
       background: #eef2fa;
       border-left: 3px solid var(--primary);
@@ -402,7 +402,6 @@
       font-weight: 600;
       word-break: break-word;
     }
-    .ev-row { align-items: center; }
     .meet-btn {
       margin-left: auto;
       display: inline-flex;
@@ -1153,7 +1152,7 @@
       return `<span class="badge badge-warn">Pendente</span>`;
     }
 
-   function nextHourStr(hourStr) {
+    function nextHourStr(hourStr) {
       const h = parseInt(hourStr, 10);
       return `${String(h + 1).padStart(2, "0")}:00`;
     }
@@ -1161,9 +1160,6 @@
     function safeMeetUrl(url) {
       const s = String(url || "").trim();
       return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : "";
-    }
-      const h = parseInt(hourStr, 10);
-      return `${String(h + 1).padStart(2, "0")}:00`;
     }
 
     // Init static UI
@@ -1219,7 +1215,7 @@
         }
       } catch (err) {
         console.error(err);
-        alert("Erro ao carregar dados base no Firestore. Verifique sua conexão e as regras.");
+        alert(`Erro ao carregar dados base no Firestore: ${err?.code || ""} ${err?.message || err}`.trim());
         return;
       }
 
@@ -1404,6 +1400,10 @@
               : "";
             return `<div class="ev-row ${ev.allDay ? "allday" : ""}"><span class="ev-time">${esc(timeTxt)}</span><span class="ev-title">${esc(ev.title)}</span>${meetBtn}</div>`;
           }).join("")}</div>`;
+        } else if (busyHours.length) {
+          bodyHtml = busyHours.map((h) => `<span class="slot-chip">${esc(h)}</span>`).join("");
+        } else {
+          bodyHtml = `<span class="muted-sm">Sem compromissos registrados</span>`;
         }
 
         const dayStudents = profiles
@@ -1561,7 +1561,7 @@
         showToast("Decisão salva!");
       } catch (err) {
         console.error(err);
-        alert("Erro ao atualizar solicitação.");
+        alert(`Erro ao atualizar solicitação: ${err?.code || ""} ${err?.message || err}`.trim());
       } finally {
         $("btnSaveReq").disabled = false;
       }
@@ -1578,7 +1578,7 @@
         showToast("Solicitação excluída.");
       } catch (err) {
         console.error(err);
-        alert("Erro ao excluir solicitação.");
+        alert(`Erro ao excluir solicitação: ${err?.code || ""} ${err?.message || err}`.trim());
       }
     });
 
@@ -1635,7 +1635,7 @@
         showToast("Registro excluído.");
       } catch (err) {
         console.error(err);
-        alert("Erro ao excluir registro.");
+        alert(`Erro ao excluir registro: ${err?.code || ""} ${err?.message || err}`.trim());
       }
     });
 
@@ -1690,7 +1690,7 @@
         showToast("Troca registrada no histórico!");
       } catch (err) {
         console.error(err);
-        alert("Erro ao salvar registro.");
+        alert(`Erro ao salvar registro: ${err?.code || ""} ${err?.message || err}`.trim());
       } finally {
         $("btnSaveLog").disabled = false;
       }
@@ -1773,13 +1773,20 @@
       try {
         await setDoc(doc(db, "settings", "schedule"), payload, { merge: true });
         scheduleCfg = { ...scheduleCfg, ...payload };
-        renderWeeklyGrid();
         showToast("Regras da agenda salvas!");
       } catch (err) {
         console.error(err);
-        alert("Erro ao salvar regras da agenda.");
+        alert(`Erro ao salvar regras da agenda: ${err?.code || ""} ${err?.message || err}`.trim());
+        return;
       } finally {
         $("btnSaveCfg").disabled = false;
+      }
+
+      try {
+        renderWeeklyGrid();
+      } catch (renderErr) {
+        console.error(renderErr);
+        alert(`Regras salvas, mas erro ao atualizar a grade: ${renderErr?.message || renderErr}`);
       }
     });
 
