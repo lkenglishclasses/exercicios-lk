@@ -127,6 +127,11 @@
     .badge-bad { background: var(--bad-bg); color: var(--bad-text); }
     .badge-info { background: var(--info-bg); color: var(--info-text); }
     .badge-neutral { background: var(--surface-alt); color: var(--muted); }
+    .badge-vip {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f5d061;
+    }
 
     /* Auth */
     .center-wrap {
@@ -1161,6 +1166,42 @@
       const s = String(url || "").trim();
       return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : "";
     }
+    function isVipUid(uid) {
+      return Boolean(billingMap[uid]?.isVip);
+    }
+
+    function vipBadgeHtml(small = false) {
+      const style = small
+        ? `padding:0 5px; font-size:0.65rem; margin-left:3px; vertical-align:middle;`
+        : `margin-left:4px;`;
+      return `<span class="badge badge-vip" style="${style}">★VIP</span>`;
+    }
+
+    function normTxt(s) {
+      return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    function eventMatchesVip(title) {
+      const t = normTxt(title);
+      if (!t) return false;
+      const hasWord = (w) => {
+        if (!w || w.length < 3) return false;
+        const safe = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`(^|[^a-z0-9])${safe}([^a-z0-9]|$)`).test(t);
+      };
+      return profiles.some((p) => {
+        if (!isVipUid(p.uid)) return false;
+        const fn = normTxt(p.firstName);
+        const full = normTxt(`${p.firstName || ""} ${p.lastName || ""}`);
+        const em = normTxt(p.email);
+        if (em && t.includes(em)) return true;
+        if (full && full.includes(" ") && hasWord(full)) return true;
+        if (fn && hasWord(fn)) {
+          return profiles.filter((x) => normTxt(x.firstName) === fn).length === 1;
+        }
+        return false;
+      });
+    }
 
     // Init static UI
     $("ovStartDate").value = todayISO();
@@ -1321,7 +1362,8 @@
               name: p.firstName || p.email || "Aluno",
               full: `${p.firstName || ""} ${p.lastName || ""}`.trim(),
               dur,
-              status: st
+              status: st,
+              isVip: isVipUid(p.uid)
             });
           });
         });
@@ -1348,7 +1390,8 @@
               const meetTag = meetHref
                 ? `<a class="meet-mini" href="${esc(meetHref)}" target="_blank" rel="noopener noreferrer" title="Abrir sala do Meet">Meet ↗</a>`
                 : "";
-              chips.push(`<span class="mini-chip chip-busy" title="${esc(`${ev.title} — ${range}`)}">${esc(label)}${meetTag}</span>`);
+              const vipTag = eventMatchesVip(ev.title) ? vipBadgeHtml(true) : "";
+              chips.push(`<span class="mini-chip chip-busy" title="${esc(`${ev.title} — ${range}`)}">${esc(label)}${vipTag}${meetTag}</span>`);
             });
           } else if (isBusy) {
             chips.push(`<span class="mini-chip chip-busy">Ocupado</span>`);
@@ -1360,7 +1403,7 @@
             const cls = (isBusy || privList.length) ? "chip-stu" : "chip-stu-warn";
             const durTxt = s.dur !== 60 ? ` (${formatDuration(s.dur)})` : "";
             const title = `${s.full}${durTxt} — ${s.status === "paused" ? "pausado" : "ativo"}`;
-            chips.push(`<span class="mini-chip ${cls}" title="${esc(title)}">${esc(s.name)}</span>`);
+            chips.push(`<span class="mini-chip ${cls}" title="${esc(title)}">${esc(s.name)}${s.isVip ? vipBadgeHtml(true) : ""}</span>`);
           });
 
           const tdCls = (isBusy || privList.length) ? "cell-busy" : (isBlocked ? "cell-blocked" : "cell-free");
@@ -1398,7 +1441,8 @@
             const meetBtn = meetHref
               ? `<a class="meet-btn" href="${esc(meetHref)}" target="_blank" rel="noopener noreferrer">Meet ↗</a>`
               : "";
-            return `<div class="ev-row ${ev.allDay ? "allday" : ""}"><span class="ev-time">${esc(timeTxt)}</span><span class="ev-title">${esc(ev.title)}</span>${meetBtn}</div>`;
+            const vipTag = eventMatchesVip(ev.title) ? vipBadgeHtml(true) : "";
+            return `<div class="ev-row ${ev.allDay ? "allday" : ""}"><span class="ev-time">${esc(timeTxt)}</span><span class="ev-title">${esc(ev.title)}${vipTag}</span>${meetBtn}</div>`;
           }).join("")}</div>`;
         } else if (busyHours.length) {
           bodyHtml = busyHours.map((h) => `<span class="slot-chip">${esc(h)}</span>`).join("");
@@ -1413,8 +1457,16 @@
             return `${p.firstName || "Aluno"}${dur !== 60 ? ` (${formatDuration(dur)})` : ""}`;
           });
 
+        const dayStudents = profiles
+          .filter((p) => (p.accountStatus || "active") === "active" && Array.isArray(billingMap[p.uid]?.weekdays) && billingMap[p.uid].weekdays.includes(dk))
+          .map((p) => {
+            const dur = billingMap[p.uid]?.durationMinutes || 60;
+            const label = `${p.firstName || "Aluno"}${dur !== 60 ? ` (${formatDuration(dur)})` : ""}`;
+            return `${esc(label)}${isVipUid(p.uid) ? vipBadgeHtml(true) : ""}`;
+          });
+
         const stuHtml = dayStudents.length
-          ? `<div class="muted-sm" style="margin-top:7px;"><strong>Alunos fixos (${dk}):</strong> ${esc(dayStudents.join(", "))}</div>`
+          ? `<div class="muted-sm" style="margin-top:7px;"><strong>Alunos fixos (${dk}):</strong> ${dayStudents.join(", ")}</div>`
           : "";
 
         cards.push(`
@@ -1459,7 +1511,7 @@
 
       $("reqTableBody").innerHTML = filtered.map((r) => `
         <tr>
-          <td><strong>${esc(studentName(r.uid, r.studentName))}</strong><br><span class="muted-sm">${esc(r.studentEmail || profilesMap[r.uid]?.email || "")}</span></td>
+          <td><strong>${esc(studentName(r.uid, r.studentName))}</strong>${isVipUid(r.uid) ? vipBadgeHtml() : ""}<br><span class="muted-sm">${esc(r.studentEmail || profilesMap[r.uid]?.email || "")}</span></td>
           <td><span class="badge badge-info">${esc(TYPE_LABELS[r.type] || r.type || "Ajuste")}</span></td>
           <td>${esc(r.originalSlot || "—")} <span class="muted-sm">→</span> <strong>${esc(r.requestedSlot || "—")}</strong></td>
           <td class="muted-sm">${formatShortTs(r.createdAt)}</td>
@@ -1480,7 +1532,7 @@
       const r = requests.find((x) => x.id === reqId);
       if (!r) return;
       activeReqId = reqId;
-      $("rmTitle").textContent = `Solicitação — ${studentName(r.uid, r.studentName)}`;
+      $("rmTitle").innerHTML = `Solicitação — ${esc(studentName(r.uid, r.studentName))}${isVipUid(r.uid) ? vipBadgeHtml() : ""}`;
       $("rmSub").textContent = `Enviada em ${formatTimestamp(r.createdAt)}`;
       $("rmDetails").innerHTML = `
         <div><div class="kv-label">Tipo</div><div class="kv-val">${esc(TYPE_LABELS[r.type] || r.type || "Ajuste")}</div></div>
@@ -1611,7 +1663,7 @@
         const srcTxt = l.source === "auto" ? "Automática" : l.source === "request" ? "Solicitação" : "Manual";
         return `
           <tr>
-            <td><strong>${esc(studentName(l.uid, l.studentName))}</strong><br><span class="muted-sm">${formatShortTs(l.createdAt)}</span></td>
+            <td><strong>${esc(studentName(l.uid, l.studentName))}</strong>${isVipUid(l.uid) ? vipBadgeHtml() : ""}<br><span class="muted-sm">${formatShortTs(l.createdAt)}</span></td>
             <td><span class="badge badge-info">${esc(TYPE_LABELS[l.type] || l.type || "Troca")}</span></td>
             <td>${esc(fromTxt)} <span class="muted-sm">→</span> <strong>${esc(toTxt)}</strong></td>
             <td>${ruleBadge}</td>
@@ -1646,7 +1698,7 @@
         return;
       }
       $("lmForm").reset();
-      $("lmStudent").innerHTML = profiles.map((p) => `<option value="${esc(p.uid)}">${esc(studentName(p.uid))} (${esc(p.email)})</option>`).join("");
+      $("lmStudent").innerHTML = profiles.map((p) => `<option value="${esc(p.uid)}">${esc(studentName(p.uid))}${isVipUid(p.uid) ? " [★VIP]" : ""} (${esc(p.email)})</option>`).join("");
       $("lmFromDate").value = todayISO();
       $("lmWithin12h").checked = true;
       $("logModal").classList.remove("hidden");
