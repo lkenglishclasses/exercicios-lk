@@ -184,6 +184,11 @@
     .badge-pending { background: #fff3cd; color: #7a4f01; }
     .badge-placement { background: #e8eefb; color: #142c5c; }
     .badge-neutral { background: var(--surface-alt); color: var(--muted); }
+    .badge-vip {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f5d061;
+    }
 
     /* Auth screen */
     .auth-wrap {
@@ -1216,6 +1221,7 @@
               <option value="active">Ativos</option>
               <option value="paused">Congelados / Pausados</option>
               <option value="inactive">Suspensos / Desistentes</option>
+              <option value="vip">Somente ★VIP</option>
             </select>
           </div>
           <div style="display:flex; gap:8px;">
@@ -1398,6 +1404,7 @@
     let openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
     let calendarSnap = { updatedAt: "", recurringBusy: {} };
     let allStudents = [];
+    let teacherBillingMap = {};
     let selectedStudentUid = null;
     let isSelfSignup = false;
     let isRegistering = false;
@@ -2127,7 +2134,12 @@
     async function loadAllStudents() {
       $("tcTableBody").innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Carregando alunos...</td></tr>`;
       try {
-        const snap = await getDocs(collection(db, "profiles"));
+        const [snap, bpSnap] = await Promise.all([
+          getDocs(collection(db, "profiles")),
+          getDocs(collection(db, "billingProfiles")).catch(() => null)
+        ]);
+        teacherBillingMap = {};
+        if (bpSnap) bpSnap.forEach((d) => { teacherBillingMap[d.id] = d.data(); });
         const orderRank = { pending: 0, placement: 1, active: 2, paused: 3, inactive: 4 };
         allStudents = snap.docs
           .map((d) => ({ uid: d.id, ...d.data() }))
@@ -2159,7 +2171,11 @@
       const filter = $("tcFilterStatus").value;
       const filtered = allStudents.filter((s) => {
         const st = s.accountStatus || "active";
-        if (filter !== "all" && st !== filter) return false;
+        if (filter === "vip") {
+          if (!teacherBillingMap[s.uid]?.isVip) return false;
+        } else if (filter !== "all" && st !== filter) {
+          return false;
+        }
         if (!q) return true;
         return `${s.firstName || ""} ${s.lastName || ""} ${s.email || ""}`.toLowerCase().includes(q);
       });
@@ -2177,12 +2193,15 @@
         const phoneHtml = waDigits
           ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer" style="color:var(--primary);text-decoration:none;font-weight:600;">${escapeHtml(s.phone)}</a>`
           : `<span style="color:var(--muted);">—</span>`;
+        const vipBadge = teacherBillingMap[s.uid]?.isVip
+          ? ` <span class="badge badge-vip" style="margin-left:4px;">★VIP</span>`
+          : "";
         const quickBtn = st === "pending"
           ? `<button class="btn btn-sm btn-primary" data-approve-placement="${escapeHtml(s.uid)}" type="button">Liberar Teste</button>`
           : "";
         return `
           <tr>
-            <td><strong>${escapeHtml(s.firstName)} ${escapeHtml(s.lastName)}</strong><br><span style="color:var(--muted);font-size:0.82rem;">${escapeHtml(s.email)}</span></td>
+            <td><strong>${escapeHtml(s.firstName)} ${escapeHtml(s.lastName)}</strong>${vipBadge}<br><span style="color:var(--muted);font-size:0.82rem;">${escapeHtml(s.email)}</span></td>
             <td>${phoneHtml}</td>
             <td>${escapeHtml(s.paymentPlan || "—")}<br><span style="color:var(--muted);font-size:0.82rem;">${s.classesPerWeek ? `${s.classesPerWeek}x/sem.` : "—"}</span></td>
             <td><span class="badge ${meta.cls}">${meta.label}</span></td>
@@ -2234,7 +2253,11 @@
       const s = allStudents.find((x) => x.uid === uid);
       if (!s) return;
       selectedStudentUid = uid;
-      $("mdName").textContent = `${s.firstName || ""} ${s.lastName || ""}`.trim();
+      const mdFull = `${s.firstName || ""} ${s.lastName || ""}`.trim();
+      const mdVipBadge = teacherBillingMap[uid]?.isVip
+        ? ` <span class="badge badge-vip" style="margin-left:6px; vertical-align:middle;">★VIP</span>`
+        : "";
+      $("mdName").innerHTML = `${escapeHtml(mdFull)}${mdVipBadge}`;
       $("mdEmail").textContent = s.email || "";
 
       const addr = s.address || {};
