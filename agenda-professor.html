@@ -1449,14 +1449,7 @@
         } else {
           bodyHtml = `<span class="muted-sm">Sem compromissos registrados</span>`;
         }
-
-        const dayStudents = profiles
-          .filter((p) => (p.accountStatus || "active") === "active" && Array.isArray(billingMap[p.uid]?.weekdays) && billingMap[p.uid].weekdays.includes(dk))
-          .map((p) => {
-            const dur = billingMap[p.uid]?.durationMinutes || 60;
-            return `${p.firstName || "Aluno"}${dur !== 60 ? ` (${formatDuration(dur)})` : ""}`;
-          });
-
+     
         const dayStudents = profiles
           .filter((p) => (p.accountStatus || "active") === "active" && Array.isArray(billingMap[p.uid]?.weekdays) && billingMap[p.uid].weekdays.includes(dk))
           .map((p) => {
