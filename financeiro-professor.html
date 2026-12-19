@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LK English Classes — Financeiro & Agenda</title>
+  <title>LK English Classes — Financeiro (Professor)</title>
   <link rel="icon" type="image/jpeg" href="./logo-lk.jpg" />
   <style>
     :root {
       --bg: #f6f7fa;
       --surface: #ffffff;
       --surface-alt: #f0f2f7;
-      --border: #dfe4ee;
+      --border: #e5e8ef;
       --text: #182230;
       --muted: #5d6a7e;
       --primary: #142c5c;
@@ -21,30 +21,31 @@
       --warn-text: #8a5a00;
       --bad-bg: #fdecec;
       --bad-text: #a12020;
-      --info-bg: #e8eefb;
-      --info-text: #142c5c;
-      --radius: 16px;
-      --shadow: 0 4px 18px rgba(20, 44, 92, 0.05);
+      --info-bg: #edf2fb;
+      --info-text: #193b7a;
+      --radius: 18px;
+      --shadow: 0 4px 20px rgba(20, 44, 92, 0.05);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.48;
+      line-height: 1.5;
       min-height: 100vh;
     }
     .hidden { display: none !important; }
 
+    /* Topbar */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      height: 66px;
-      padding: 0 22px;
+      height: 68px;
+      padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -52,21 +53,21 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       font-weight: 800;
       color: var(--primary);
+      font-size: 1.05rem;
       text-decoration: none;
     }
     .brand-badge {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       overflow: hidden;
       flex-shrink: 0;
       display: block;
     }
-    .brand-badge img,
-    .lk-logo-img {
+    .brand-badge img, .lk-logo-img {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -74,13 +75,15 @@
       display: block;
     }
     .lk-logo-login {
-      width: 82px;
-      height: 82px;
+      width: 80px;
+      height: 80px;
       border-radius: 50%;
       overflow: hidden;
       margin: 0 auto 14px;
     }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
 
+    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -91,29 +94,31 @@
       color: var(--text);
       padding: 9px 16px;
       border-radius: 999px;
-      font-size: 0.87rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
       white-space: nowrap;
     }
     .btn:hover { background: var(--surface-alt); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
-    .btn-ok { color: var(--ok-text); border-color: #a9dfc0; background: #f4fbf6; }
-    .btn-ok:hover { background: var(--ok-bg); }
-    .btn-danger { color: var(--bad-text); border-color: #f2bdbd; background: #fff9f9; }
+    .btn-ok { background: var(--ok-bg); border-color: #b4e2c6; color: var(--ok-text); }
+    .btn-ok:hover { background: #d5f0de; }
+    .btn-sm { padding: 6px 12px; font-size: 0.81rem; }
+    .btn-danger { color: var(--bad-text); border-color: #f3c2c2; background: #fffafa; }
     .btn-danger:hover { background: var(--bad-bg); }
 
+    /* Badges */
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 0.73rem;
+      font-size: 0.76rem;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -123,7 +128,97 @@
     .badge-info { background: var(--info-bg); color: var(--info-text); }
     .badge-neutral { background: var(--surface-alt); color: var(--muted); }
 
-    .wrap { max-width: 1320px; margin: 24px auto 64px; padding: 0 18px; }
+    /* Auth */
+    .center-wrap {
+      min-height: calc(100vh - 68px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 32px 26px;
+    }
+
+    /* Shell */
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 26px 20px 64px;
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 90px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 11px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+      text-decoration: none;
+    }
+    .nav-btn:hover { background: var(--surface-alt); color: var(--text); }
+    .nav-btn.active { background: #edf1f9; color: var(--primary); font-weight: 700; }
+    .nav-divider { height: 1px; background: var(--border); margin: 10px 6px; }
+
+    /* Tabs */
+    .pill-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--surface-alt);
+      padding: 5px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .pill-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 17px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    /* Cards & Stats */
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -132,332 +227,2072 @@
       box-shadow: var(--shadow);
       margin-bottom: 18px;
     }
-    .center-wrap {
-      min-height: calc(100vh - 66px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 16px;
-    }
-    .box-card {
-      max-width: 430px;
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px;
-      box-shadow: var(--shadow);
-    }
+    .card h2 { font-size: 1.18rem; color: var(--primary); margin-bottom: 4px; }
+    .card h3 { font-size: 1rem; color: var(--primary); margin-bottom: 10px; }
+    .card-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+    .stat-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 1.32rem; font-weight: 800; color: var(--primary); }
+    .stat-val.ok { color: var(--ok-text); }
+    .stat-val.warn { color: var(--warn-text); }
+    .stat-val.bad { color: var(--bad-text); }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      box-shadow: var(--shadow);
-    }
-    .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
-    .kpi-val { font-size: 1.38rem; font-weight: 800; color: var(--primary); }
-    .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
-
+    /* Toolbar & Tables */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       margin-bottom: 14px;
     }
-    .tabs {
-      display: inline-flex;
-      flex-wrap: wrap;
-      background: var(--surface-alt);
-      border-radius: 999px;
-      padding: 4px;
-      gap: 3px;
-    }
-    .tab-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 0.84rem;
-      padding: 7px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--surface);
-      color: var(--primary);
-      box-shadow: 0 1px 4px rgba(20, 44, 92, 0.08);
-    }
-
-    .input, select.input, textarea.input {
-      width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 0.89rem;
-      font-family: inherit;
-      background: #fff;
-      color: var(--text);
-    }
-    .input-sm { padding: 5px 8px; font-size: 0.82rem; border-radius: 8px; }
-    .fl { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
-
-    table.data { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .table-wrap { overflow-x: auto; }
+    table.data { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
     table.data th {
       text-align: left;
-      padding: 10px 8px;
-      font-size: 0.74rem;
+      padding: 9px 10px;
       color: var(--muted);
+      font-size: 0.76rem;
       text-transform: uppercase;
+      letter-spacing: 0.04em;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
-    table.data td { padding: 11px 8px; border-bottom: 1px solid #edf0f5; vertical-align: middle; }
+    table.data td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #edf0f5;
+      vertical-align: middle;
+    }
     table.data tr:last-child td { border-bottom: none; }
+    .row-actions { display: inline-flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    .muted-sm { color: var(--muted); font-size: 0.79rem; }
 
+    /* Forms */
+    .field { margin-bottom: 14px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    label.fl { display: block; font-size: 0.83rem; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    .input, select.input, textarea.input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fcfdff;
+      color: var(--text);
+    }
+    .input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(20, 44, 92, 0.1);
+    }
+    .check-group { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.87rem;
+      cursor: pointer;
+    }
+    .check-item input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+    .day-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: #fafbfd;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .day-pill input { accent-color: var(--primary); }
+
+    /* Alerts & Toast */
     .alert {
-      padding: 12px 15px;
+      padding: 11px 14px;
       border-radius: 12px;
       font-size: 0.86rem;
       margin-bottom: 14px;
       border: 1px solid transparent;
     }
-    .alert-info { background: #edf2fb; border-color: #cbd8f3; color: #193b7a; }
+    .alert-info { background: var(--info-bg); border-color: #cbd8f3; color: var(--info-text); }
     .alert-warn { background: var(--warn-bg); border-color: #f0d788; color: var(--warn-text); }
+    .alert-bad { background: var(--bad-bg); border-color: #f2bdbd; color: var(--bad-text); }
+    .alert-ok { background: var(--ok-bg); border-color: #b4e2c6; color: var(--ok-text); }
 
-    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
-    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
-    .span-2 { grid-column: 1 / -1; }
-
-    .day-checks { display: flex; flex-wrap: wrap; gap: 6px; }
-    .day-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      border: 1px solid var(--border);
-      background: #fafbfd;
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
       font-weight: 600;
-      cursor: pointer;
-    }
-    .day-chip:has(input:checked) {
-      background: #edf2fb;
-      border-color: var(--primary);
-      color: var(--primary);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+      z-index: 120;
     }
 
+    /* Recurring Calendar Grid */
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .rec-col {
+      background: #fafbfd;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 76px;
+    }
+    .rec-col h4 { font-size: 0.82rem; color: var(--primary); margin-bottom: 6px; }
     .slot-chip {
       display: inline-block;
-      background: #edf1f9;
+      background: #e9eef8;
       color: var(--primary);
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.74rem;
-      font-weight: 600;
-      margin: 2px 3px 2px 0;
-    }
-    .hol-chip {
-      display: inline-block;
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 0.72rem;
       font-weight: 700;
       margin: 2px 3px 2px 0;
     }
 
+    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(16, 28, 52, 0.55);
+      background: rgba(15, 25, 45, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 60;
     }
-    .modal-card {
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 780px;
       width: 100%;
-      max-width: 720px;
       max-height: 92vh;
       overflow-y: auto;
-      background: #fff;
-      border-radius: var(--radius);
       padding: 24px;
-      box-shadow: 0 18px 48px rgba(16, 28, 52, 0.25);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
     }
-    .modal-xl { max-width: 1060px; }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--primary);
-      color: #fff;
-      padding: 11px 18px;
-      border-radius: 12px;
+    .modal-lg { max-width: 960px; }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .gen-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fcfdff;
+    }
+    .gen-card.exists { background: var(--surface-alt); opacity: 0.72; }
+    .gen-dates {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 8px;
+    }
+    .date-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.77rem;
       font-weight: 600;
-      font-size: 0.9rem;
-      z-index: 99;
+      cursor: pointer;
     }
+    .date-chip.hol {
+      background: var(--warn-bg);
+      border-color: #eed073;
+      color: var(--warn-text);
+    }
+    .date-chip input { accent-color: var(--primary); }
 
-    @media (max-width: 920px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
-      .topbar { height: auto; padding: 10px 14px; flex-wrap: wrap; }
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
+      .nav-btn { width: auto; margin-bottom: 0; padding: 8px 12px; font-size: 0.85rem; }
+      .nav-divider { display: none; }
+      .grid-stats, .rec-grid { grid-template-columns: repeat(2, 1fr); }
+      .field-row, .field-row-3 { grid-template-columns: 1fr; }
     }
-    @media (max-width: 520px) {
-      .kpi-grid { grid-template-columns: 1fr; }
+    @media (max-width: 560px) {
+      .grid-stats, .rec-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
+
   <header class="topbar">
     <a class="brand" href="./portal.html">
       <span class="brand-badge"><img src="./logo-lk.jpg" alt="LK English Classes" /></span>
-      <span>Financeiro & Agenda — Professor</span>
+      <span>Financeiro — Professor</span>
     </a>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div class="topbar-right">
       <a class="btn btn-sm" href="./portal.html">Portal</a>
-      <a class="btn btn-sm" href="./index.html">Exercícios</a>
-      <a class="btn btn-sm" href="./nivelamento-professor.html">Nivelamento</a>
-      <a class="btn btn-sm" href="./materiais-professor.html">Materiais</a>
       <button id="btnLogout" class="btn btn-sm hidden" type="button">Sair</button>
     </div>
   </header>
 
   <main id="viewLoading" class="center-wrap">
-    <div class="box-card" style="text-align:center;"><p>Verificando acesso do professor...</p></div>
+    <div class="auth-card" style="text-align:center;"><p>Verificando acesso do professor...</p></div>
   </main>
 
   <main id="viewLogin" class="center-wrap hidden">
-    <div class="box-card">
+    <div class="auth-card">
       <div class="lk-logo-login"><img class="lk-logo-img" src="./logo-lk.jpg" alt="LK English Classes" /></div>
-      <h2 style="color:var(--primary); margin-bottom:6px; text-align:center;">Área do Professor</h2>
-      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:16px; text-align:center;">Acesso restrito a <strong>teacher@lkenglishclasses.com.br</strong>.</p>
-      <div id="loginError" class="badge badge-bad hidden" style="margin-bottom:12px; padding:8px 12px; border-radius:10px; width:100%;"></div>
+      <h2 style="color:var(--primary); text-align:center; margin-bottom:6px;">Área do Professor</h2>
+      <p style="color:var(--muted); font-size:0.9rem; text-align:center; margin-bottom:16px;">Acesso restrito a <strong>teacher@lkenglishclasses.com.br</strong>.</p>
+      <div id="loginError" class="alert alert-bad hidden"></div>
       <form id="loginForm">
-        <label class="fl" for="loginEmail">E-mail</label>
-        <input id="loginEmail" class="input" type="email" required style="margin-bottom:12px;" />
-        <label class="fl" for="loginPassword">Senha</label>
-        <input id="loginPassword" class="input" type="password" required style="margin-bottom:16px;" />
+        <div class="field">
+          <label class="fl" for="loginEmail">E-mail</label>
+          <input id="loginEmail" class="input" type="email" required />
+        </div>
+        <div class="field">
+          <label class="fl" for="loginPassword">Senha</label>
+          <input id="loginPassword" class="input" type="password" required />
+        </div>
         <button class="btn btn-primary" style="width:100%;" type="submit">Entrar</button>
       </form>
     </div>
   </main>
 
-  <main id="viewApp" class="wrap hidden">
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Recebido no mês</div>
-        <div id="kpiPaid" class="kpi-val" style="color:var(--ok-text);">R$ 0,00</div>
-        <div id="kpiPaidCnt" class="kpi-sub">0 faturas</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">A receber (em dia)</div>
-        <div id="kpiOpen" class="kpi-val">R$ 0,00</div>
-        <div id="kpiOpenCnt" class="kpi-sub">0 faturas</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Em atraso</div>
-        <div id="kpiLate" class="kpi-val" style="color:var(--bad-text);">R$ 0,00</div>
-        <div id="kpiLateCnt" class="kpi-sub">0 faturas</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Previsão total do mês</div>
-        <div id="kpiTotal" class="kpi-val">R$ 0,00</div>
-        <div id="kpiTotalSub" class="kpi-sub">Canceladas não entram</div>
-      </div>
-    </div>
+  <main id="viewApp" class="shell hidden">
+    <aside class="sidebar">
+      <a class="nav-btn" href="./portal.html">👥 Alunos e Matrículas</a>
+      <div class="nav-divider"></div>
+      <a class="nav-btn" href="./index.html">📘 Notas e Liberações</a>
+      <a class="nav-btn" href="./nivelamento-professor.html">📝 Leveling Tests</a>
+      <a class="nav-btn" href="./alunos.html">🗂️ Cadastro / CSV</a>
+      <a class="nav-btn" href="./materiais-professor.html">📚 Gerenciar Materiais</a>
+      <button class="nav-btn active" type="button">💰 Financeiro</button>
+    </aside>
 
-    <div class="card">
-      <div class="toolbar">
-        <div class="tabs" role="tablist">
-          <button class="tab-btn active" data-tab="payments" type="button">Mensalidades</button>
-          <button class="tab-btn" data-tab="profiles" type="button">Fichas Financeiras (<span id="cntProfiles">0</span>)</button>
-          <button class="tab-btn" data-tab="calendar" type="button">Calendário & Feriados</button>
-          <button class="tab-btn" data-tab="settings" type="button">Configurações & PIX</button>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <button id="btnRefresh" class="btn btn-sm" type="button">Atualizar</button>
-        </div>
+    <section>
+      <div class="pill-tabs">
+        <button class="pill-tab active" data-tab="tabPayments" type="button">Mensalidades</button>
+        <button class="pill-tab" data-tab="tabBilling" type="button">Alunos & Regras</button>
+        <button class="pill-tab" data-tab="tabCalendar" type="button">Feriados & Agenda</button>
+        <button class="pill-tab" data-tab="tabSettings" type="button">Configurações</button>
       </div>
 
       <!-- TAB 1: MENSALIDADES -->
-      <section id="panelPayments">
-        <div class="toolbar">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <button id="btnPrevMonth" class="btn btn-sm" type="button" title="Mês anterior">←</button>
-            <input id="inpMonth" class="input" type="month" style="width:170px;" />
-            <button id="btnNextMonth" class="btn btn-sm" type="button" title="Próximo mês">→</button>
-            <select id="selPayStatus" class="input" style="width:170px;">
-              <option value="all">Todos os status</option>
-              <option value="pending">Em aberto</option>
-              <option value="overdue">Em atraso</option>
-              <option value="paid">Pagas</option>
-              <option value="cancelled">Isentas / Canceladas</option>
+      <div id="tabPayments">
+        <div class="grid-stats">
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">Recebido no mês</div>
+            <div id="pmStatReceived" class="stat-val ok">R$ 0,00</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">A receber (no prazo)</div>
+            <div id="pmStatPending" class="stat-val warn">R$ 0,00</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">Em atraso</div>
+            <div id="pmStatOverdue" class="stat-val bad">R$ 0,00</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">Cobranças lançadas</div>
+            <div id="pmStatCount" class="stat-val">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <div>
+              <h2>Mensalidades por Competência</h2>
+              <p class="card-sub" style="margin-bottom:0;">Cálculo pelas datas reais do calendário, com alerta de feriados e baixa rápida de PIX.</p>
+            </div>
+            <div class="toolbar-group">
+              <input id="pmMonth" class="input" type="month" style="width:168px;" />
+              <button id="btnGenerateMonth" class="btn btn-primary btn-sm" type="button">Gerar cobranças do mês</button>
+              <button id="btnNewPayment" class="btn btn-sm" type="button">+ Avulsa</button>
+            </div>
+          </div>
+
+          <div class="toolbar" style="margin-top:8px;">
+            <div class="toolbar-group">
+              <input id="pmSearch" class="input" type="search" placeholder="Buscar aluno ou responsável..." style="width:240px;" />
+              <select id="pmFilterStatus" class="input" style="width:190px;">
+                <option value="all">Todos os status</option>
+                <option value="pending">Em aberto (no prazo)</option>
+                <option value="overdue">Em atraso</option>
+                <option value="paid">Pagos</option>
+                <option value="cancelled">Isentos / Cancelados</option>
+              </select>
+            </div>
+            <div class="toolbar-group">
+              <button id="btnRefreshAll" class="btn btn-sm" type="button">Atualizar</button>
+              <button id="btnExportCsv" class="btn btn-sm" type="button">Exportar CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Aluno(a) / Pagador</th>
+                  <th>Aulas no mês</th>
+                  <th>Valor</th>
+                  <th>Vencimento</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="pmTableBody">
+                <tr><td colspan="6" class="muted-sm">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ALUNOS & REGRAS -->
+      <div id="tabBilling" class="hidden">
+        <div class="card">
+          <h2>Fichas Financeiras Individuais</h2>
+          <p class="card-sub">Defina os dias fixos de aula, exceções de duração/valor (ex.: 1h30 / R$ 90), vencimento especial (ex.: dia 15), responsável financeiro e ocultação para menores.</p>
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <input id="bpSearch" class="input" type="search" placeholder="Buscar aluno ou e-mail..." style="width:250px;" />
+              <select id="bpFilter" class="input" style="width:200px;">
+                <option value="all">Todos os cadastros</option>
+                <option value="active">Somente ativos</option>
+                <option value="configured">Configurados</option>
+                <option value="missing">Falta configurar</option>
+                <option value="hidden">Ocultos do aluno</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Aluno(a)</th>
+                  <th>Dias & Duração</th>
+                  <th>Valor / aula</th>
+                  <th>Vencimento</th>
+                  <th>Pagador / Visibilidade</th>
+                  <th style="text-align:right;">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="bpTableBody">
+                <tr><td colspan="6" class="muted-sm">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: FERIADOS & AGENDA -->
+      <div id="tabCalendar" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <div>
+              <h2>Sincronização com Google Agenda</h2>
+              <p id="calSyncStatus" class="card-sub" style="margin-bottom:0;">Nenhuma sincronização registrada ainda.</p>
+            </div>
+            <button id="btnSyncCalendar" class="btn btn-primary btn-sm" type="button">Sincronizar Agenda Agora</button>
+          </div>
+          <div id="calQuickHint" class="alert alert-info hidden"></div>
+
+          <h3 style="margin-top:12px;">Horários fixos detectados como ocupados (anonimizados)</h3>
+          <div id="calRecurringGrid" class="rec-grid"></div>
+
+          <details id="manualJsonDetails" style="margin-top:14px; font-size:0.84rem; color:var(--muted);">
+            <summary style="cursor:pointer; font-weight:600; color:var(--primary);">Alternativa: colar JSON da Agenda manualmente</summary>
+            <textarea id="manualJsonInput" class="input" rows="3" placeholder='Cole aqui o texto JSON retornado pelo link /exec...' style="margin-top:8px;"></textarea>
+            <button id="btnImportManualJson" class="btn btn-sm" type="button" style="margin-top:8px;">Importar JSON</button>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <div>
+              <h2>Feriados e Datas Comemorativas</h2>
+              <p class="card-sub" style="margin-bottom:0;">Marque apenas o que realmente conta como <strong>feriado real</strong> (afeta o 5º dia útil e o aviso de aula em feriado). Datas comemorativas vêm desmarcadas.</p>
+            </div>
+            <div class="toolbar-group">
+              <span id="calHolidayCount" class="badge badge-info">0 ativos</span>
+              <button id="btnSaveHolidays" class="btn btn-primary btn-sm" type="button">Salvar lista</button>
+            </div>
+          </div>
+
+          <form id="holForm" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:16px; background:#fafbfd; border:1px solid var(--border); padding:14px; border-radius:12px;">
+            <div style="width:170px;">
+              <label class="fl" for="holDate">Data</label>
+              <input id="holDate" class="input" type="date" required />
+            </div>
+            <div style="flex:1; min-width:200px;">
+              <label class="fl" for="holName">Nome (feriado municipal / recesso)</label>
+              <input id="holName" class="input" type="text" placeholder="Ex.: São Sebastião (RJ)" required />
+            </div>
+            <button class="btn btn-sm btn-primary" type="submit">+ Adicionar</button>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th style="width:90px;">Feriado real?</th>
+                  <th style="width:130px;">Data</th>
+                  <th>Nome</th>
+                  <th style="width:120px;">Origem</th>
+                  <th style="text-align:right; width:100px;">Remover</th>
+                </tr>
+              </thead>
+              <tbody id="holTableBody">
+                <tr><td colspan="5" class="muted-sm">Sincronize a agenda ou adicione um feriado acima.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: CONFIGURAÇÕES -->
+      <div id="tabSettings" class="hidden">
+        <div class="card">
+          <h2>Tabela-Base e Dados de Pagamento</h2>
+          <p class="card-sub">Salvo em <code>settings/finance</code>. Esses dados aparecem para alunos ativos (exceto quem estiver marcado como oculto).</p>
+          <form id="cfgForm">
+            <div class="field-row">
+              <div class="field">
+                <label class="fl" for="cfgPrice1x">Valor/aula — 1x por semana (1h)</label>
+                <input id="cfgPrice1x" class="input" type="number" step="0.01" min="0" required />
+              </div>
+              <div class="field">
+                <label class="fl" for="cfgPrice2Plus">Valor/aula — 2x ou mais/semana (1h)</label>
+                <input id="cfgPrice2Plus" class="input" type="number" step="0.01" min="0" required />
+              </div>
+            </div>
+            <div class="field-row-3">
+              <div class="field">
+                <label class="fl" for="cfgDueRule">Vencimento padrão</label>
+                <select id="cfgDueRule" class="input">
+                  <option value="5th_business_day">5º dia útil do mês</option>
+                  <option value="fixed_day">Dia fixo do mês</option>
+                </select>
+              </div>
+              <div class="field" id="cfgDueDayWrap">
+                <label class="fl" for="cfgDueDay">Dia fixo padrão (1–31)</label>
+                <input id="cfgDueDay" class="input" type="number" min="1" max="31" value="5" />
+              </div>
+              <div class="field">
+                <label class="fl" for="cfgWeekendShift">Se cair em fim de semana/feriado</label>
+                <select id="cfgWeekendShift" class="input">
+                  <option value="next">Próximo dia útil</option>
+                  <option value="prev">Dia útil anterior</option>
+                  <option value="keep">Manter a data</option>
+                </select>
+              </div>
+            </div>
+
+            <h3 style="margin-top:14px;">Dados PIX e Contato para Comprovantes</h3>
+            <div class="field-row">
+              <div class="field">
+                <label class="fl" for="cfgPixKey">Chave PIX</label>
+                <input id="cfgPixKey" class="input" type="text" placeholder="Ex.: e-mail, CPF/CNPJ, telefone ou chave aleatória" />
+              </div>
+              <div class="field">
+                <label class="fl" for="cfgPixType">Tipo da chave</label>
+                <select id="cfgPixType" class="input">
+                  <option value="E-mail">E-mail</option>
+                  <option value="Telefone">Telefone</option>
+                  <option value="CPF/CNPJ">CPF/CNPJ</option>
+                  <option value="Aleatória">Chave aleatória</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row-3">
+              <div class="field">
+                <label class="fl" for="cfgPixHolder">Nome do titular</label>
+                <input id="cfgPixHolder" class="input" type="text" placeholder="Ex.: Léo Kostas / LK English Classes" />
+              </div>
+              <div class="field">
+                <label class="fl" for="cfgPixBank">Banco / Instituição</label>
+                <input id="cfgPixBank" class="input" type="text" placeholder="Ex.: Nubank / Itaú" />
+              </div>
+              <div class="field">
+                <label class="fl" for="cfgWhatsapp">Seu WhatsApp (com DDD)</label>
+                <input id="cfgWhatsapp" class="input" type="tel" placeholder="Ex.: 21999990000" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="fl" for="cfgMethods">Outras formas / observações exibidas ao aluno</label>
+              <input id="cfgMethods" class="input" type="text" placeholder="Ex.: PIX, Itaú, Nubank, Next, PayPal (cartão sob consulta)" />
+            </div>
+            <button id="btnSaveCfg" class="btn btn-primary" type="submit">Salvar configurações financeiras</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>URL da Ponte do Google Agenda (Apps Script)</h3>
+          <div class="alert alert-info">
+            Por segurança, este endereço fica salvo <strong>apenas neste navegador</strong> (<code>localStorage</code>) e não é gravado em <code>settings/finance</code>, evitando expô-lo para alunos. Cole a URL original terminada em <code>/exec</code> (sem <code>/u/2/</code>).
+          </div>
+          <div class="field">
+            <label class="fl" for="cfgScriptUrl">URL do Web App (/exec)</label>
+            <input id="cfgScriptUrl" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <button id="btnSaveScriptLocal" class="btn btn-sm btn-primary" type="button">Salvar URL neste navegador</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: GERAR MÊS -->
+  <div id="genModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div>
+          <h2 id="genTitle" style="color:var(--primary);">Gerar Cobranças do Mês</h2>
+          <p class="muted-sm">Todas as aulas em feriado vêm marcadas por padrão (regra: manter e confirmar com o aluno). Desmarque apenas se já estiver acordado que não haverá aula.</p>
+        </div>
+        <button id="btnCloseGen" class="btn btn-sm" type="button">Fechar</button>
+      </div>
+      <div id="genSummary" class="alert alert-info"></div>
+      <div id="genList"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button id="btnCancelGen" class="btn btn-sm" type="button">Cancelar</button>
+        <button id="btnConfirmGen" class="btn btn-primary btn-sm" type="button">Confirmar e gerar selecionadas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FICHA FINANCEIRA -->
+  <div id="bpModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="bpModalTitle" style="color:var(--primary);">Ficha Financeira</h2>
+          <p id="bpModalSub" class="muted-sm"></p>
+        </div>
+        <button id="btnCloseBp" class="btn btn-sm" type="button">Fechar</button>
+      </div>
+      <form id="bpForm">
+        <div class="field">
+          <label class="check-item">
+            <input id="bpEnabled" type="checkbox" checked />
+            <strong>Incluir este aluno na geração mensal de cobranças</strong>
+          </label>
+        </div>
+        <div class="field">
+          <label class="fl">Dias fixos de aula na semana *</label>
+          <div class="check-group" id="bpWeekdaysBox"></div>
+          <div id="bpClassesPerWeekHint" class="muted-sm" style="margin-top:4px;"></div>
+        </div>
+        <div class="field-row-3">
+          <div class="field">
+            <label class="fl" for="bpDuration">Duração (min)</label>
+            <input id="bpDuration" class="input" type="number" min="30" step="15" value="60" required />
+          </div>
+          <div class="field">
+            <label class="fl" for="bpPriceMode">Regra de valor</label>
+            <select id="bpPriceMode" class="input">
+              <option value="auto">Tabela padrão (1x / 2x+)</option>
+              <option value="custom">Valor fixo por aula</option>
             </select>
-            <input id="searchPay" class="input" type="search" placeholder="Buscar aluno ou pagador..." style="width:220px;" />
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="btnOpenGenerate" class="btn btn-primary btn-sm" type="button">Gerar cobranças do mês</button>
-            <button id="btnExportCsv" class="btn btn-sm" type="button">Exportar CSV</button>
+          <div class="field">
+            <label class="fl" for="bpCustomPrice">Valor/aula (se fixo)</label>
+            <input id="bpCustomPrice" class="input" type="number" step="0.01" min="0" placeholder="Ex.: 90.00" />
+          </div>
+        </div>
+        <div class="field-row-3">
+          <div class="field">
+            <label class="fl" for="bpDueRule">Regra de vencimento</label>
+            <select id="bpDueRule" class="input">
+              <option value="default">Usar padrão global</option>
+              <option value="5th_business_day">5º dia útil</option>
+              <option value="fixed_day">Dia fixo do mês</option>
+            </select>
+          </div>
+          <div class="field" id="bpDueDayWrap">
+            <label class="fl" for="bpDueDay">Dia fixo (1–31)</label>
+            <input id="bpDueDay" class="input" type="number" min="1" max="31" value="15" />
+          </div>
+          <div class="field">
+            <label class="fl" for="bpShift">Ajuste fim de semana</label>
+            <select id="bpShift" class="input">
+              <option value="default">Padrão global</option>
+              <option value="next">Próximo dia útil</option>
+              <option value="prev">Dia útil anterior</option>
+              <option value="keep">Manter a data</option>
+            </select>
           </div>
         </div>
 
-        <div id="monthHolidayNotice" class="alert alert-warn hidden"></div>
+        <h3 style="margin-top:8px;">Responsável Financeiro / Pagador <span class="muted-sm" style="font-weight:400;">(opcional)</span></h3>
+        <div class="field-row">
+          <div class="field">
+            <label class="fl" for="bpPayerName">Nome do pagador (no comprovante PIX)</label>
+            <input id="bpPayerName" class="input" type="text" placeholder="Ex.: Maria Silva (mãe)" />
+          </div>
+          <div class="field">
+            <label class="fl" for="bpPayerRelation">Vínculo</label>
+            <input id="bpPayerRelation" class="input" type="text" placeholder="Ex.: Mãe, Pai, Empresa" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="fl" for="bpPayerPhone">WhatsApp do pagador</label>
+            <input id="bpPayerPhone" class="input" type="tel" placeholder="(21) 99999-0000" />
+          </div>
+          <div class="field">
+            <label class="fl" for="bpPayerEmail">E-mail do pagador</label>
+            <input id="bpPayerEmail" class="input" type="email" />
+          </div>
+        </div>
 
-        <div style="overflow-x:auto;">
-          <table class="data">
-            <thead>
-              <tr>
-                <th>Aluno / Pagador</th>
-                <th>Aulas no mês</th>
-                <th>Vencimento</th>
-                <th>Valor</th>
-                <th>Status</th>
-                <th style="text-align:right;">Ações</th>
-              </tr>
-            </thead>
-            <tbody id="paymentsBody">
-              <tr><td colspan="6" style="color:var(--muted);">Carregando mensalidades...</td></tr>
-            </tbody>
-          </table>
+        <div class="field-row">
+          <div class="field">
+            <label class="fl" for="bpPreferredMethod">Forma preferida</label>
+            <select id="bpPreferredMethod" class="input">
+              <option value="PIX">PIX</option>
+              <option value="Itaú">Itaú</option>
+              <option value="Nubank">Nubank</option>
+              <option value="Next">Next</option>
+              <option value="PayPal">PayPal</option>
+              <option value="Cartão">Cartão</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="fl" for="bpNotes">Observação interna</label>
+            <input id="bpNotes" class="input" type="text" placeholder="Ex.: Comprovante sempre enviado pelo WhatsApp da mãe" />
+          </div>
         </div>
-      </section>
 
-      <!-- TAB 2: FICHAS FINANCEIRAS -->
-      <section id="panelProfiles" class="hidden">
-        <div class="alert alert-info">
-          <strong>Regra padrão automática:</strong> 1x/sem. = <strong>R$ 60/hora</strong> &bull; 2x ou mais/sem. = <strong>R$ 40/hora</strong>. Para exceções (ex.: Manuela <strong>1h30 = R$ 90/aula</strong> ou Nicolas com vencimento <strong>dia 15</strong>), basta ajustar na ficha individual. Marque <strong>Ocultar valores do aluno</strong> para menores de idade.
+        <div class="field" style="background:var(--warn-bg); border:1px solid #f0d788; border-radius:12px; padding:12px 14px;">
+          <label class="check-item" style="margin-bottom:4px;">
+            <input id="bpHideStudent" type="checkbox" />
+            <strong>Ocultar menu e valores financeiros do login deste aluno (menores de idade)</strong>
+          </label>
+          <div class="muted-sm" style="margin-left:23px;">Bloqueia a leitura em <code>billingProfiles</code> e <code>payments</code> pelas regras do Firestore.</div>
         </div>
-        <div class="toolbar">
-          <input id="searchProf" class="input" type="search" placeholder="Buscar aluno ou responsável..." style="max-width:320px;" />
-          <span id="profHint" style="font-size:0.82rem; color:var(--muted);"></span>
+
+        <div class="field">
+          <label class="check-item">
+            <input id="bpSyncExistingPayments" type="checkbox" checked />
+            <span class="muted-sm">Aplicar também a configuração de visibilidade (oculto/visível) às cobranças já existentes deste aluno.</span>
+          </label>
         </div>
-        <div style="overflow-x:auto;">
-          <table class="data">
-            <thead>
-              <tr>
-                <th>Aluno(a)</th>
-                <th>Dias / Duração</th>
-                <th>Valor / aula</th>
-                <th>Vencimento</th>
-                <th>Responsável / Visibilidade</th>
-                <th style="text-align:right;">Ação</th>
-              </tr>
-            </thead>
-            <tbody id="profilesBody">
-              <tr><td colspan="6" style="color:var(--muted);">Carregando fichas...</td></tr>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button id="btnCancelBp" class="btn btn-sm" type="button">Cancelar</button>
+          <button id="btnSaveBp" class="btn btn-primary btn-sm" type="submit">Salvar ficha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CRIAR / EDITAR COBRANÇA -->
+  <div id="payModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="payModalTitle" style="color:var(--primary);">Editar Cobrança</h2>
+          <p id="payModalSub" class="muted-sm"></p>
+        </div>
+        <button id="btnClosePay" class="btn btn-sm" type="button">Fechar</button>
+      </div>
+      <form id="payForm">
+        <div id="payStudentSelectWrap" class="field hidden">
+          <label class="fl" for="payStudentSelect">Aluno(a) *</label>
+          <select id="payStudentSelect" class="input"></select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="fl" for="payCompetence">Competência *</label>
+            <input id="payCompetence" class="input" type="month" required />
+          </div>
+          <div class="field">
+            <label class="fl" for="payDueDate">Vencimento *</label>
+            <input id="payDueDate" class="input" type="date" required />
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl" for="payDescription">Descrição *</label>
+          <input id="payDescription" class="input" type="text" required placeholder="Ex.: Mensalidade 01/2027 — 8 aulas (1h)" />
+        </div>
+        <div class="field-row-3">
+          <div class="field">
+            <label class="fl" for="payClassCount">Qtd. aulas</label>
+            <input id="payClassCount" class="input" type="number" min="0" value="4" />
+          </div>
+          <div class="field">
+            <label class="fl" for="payDuration">Duração (min)</label>
+            <input id="payDuration" class="input" type="number" min="15" step="15" value="60" />
+          </div>
+          <div class="field">
+            <label class="fl" for="payAmount">Valor total (R$) *</label>
+            <input id="payAmount" class="input" type="number" step="0.01" min="0" required />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="fl" for="payStatus">Status</label>
+            <select id="payStatus" class="input">
+              <option value="pending">Em aberto</option>
+              <option value="paid">Pago</option>
+              <option value="cancelled">Isento / Cancelado</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="fl" for="payPayerName">Pagador (referência)</label>
+            <input id="payPayerName" class="input" type="text" />
+          </div>
+        </div>
+        <div id="payPaidFields" class="field-row-3 hidden">
+          <div class="field">
+            <label class="fl" for="payPaidAt">Data do pagamento</label>
+            <input id="payPaidAt" class="input" type="date" />
+          </div>
+          <div class="field">
+            <label class="fl" for="payMethod">Método</label>
+            <select id="payMethod" class="input">
+              <option value="PIX">PIX</option>
+              <option value="Itaú">Itaú</option>
+              <option value="Nubank">Nubank</option>
+              <option value="Next">Next</option>
+              <option value="PayPal">PayPal</option>
+              <option value="Cartão">Cartão</option>
+              <option value="Dinheiro">Dinheiro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="fl" for="payReceiptNote">Nota / Referência PIX</label>
+            <input id="payReceiptNote" class="input" type="text" placeholder="Ex.: PIX Nubank 14:22" />
+          </div>
+        </div>
+        <div id="payHolidayNote" class="alert alert-warn hidden"></div>
+        <div class="field">
+          <label class="check-item">
+            <input id="payHideStudent" type="checkbox" />
+            <span>Ocultar esta cobrança do login do aluno</span>
+          </label>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px;">
+          <button id="btnDeletePay" class="btn btn-sm btn-danger hidden" type="button">Excluir cobrança</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button id="btnCancelPay" class="btn btn-sm" type="button">Cancelar</button>
+            <button id="btnSavePay" class="btn btn-primary btn-sm" type="submit">Salvar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BAIXA RÁPIDA (PAGO) -->
+  <div id="markPaidModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-head">
+        <div>
+          <h2 id="mpTitle" style="color:var(--primary);">Confirmar Pagamento</h2>
+          <p id="mpSub" class="muted-sm"></p>
+        </div>
+        <button id="btnCloseMp" class="btn btn-sm" type="button">Fechar</button>
+      </div>
+      <form id="mpForm">
+        <div class="field-row">
+          <div class="field">
+            <label class="fl" for="mpDate">Data do pagamento *</label>
+            <input id="mpDate" class="input" type="date" required />
+          </div>
+          <div class="field">
+            <label class="fl" for="mpMethod">Forma *</label>
+            <select id="mpMethod" class="input">
+              <option value="PIX">PIX</option>
+              <option value="Itaú">Itaú</option>
+              <option value="Nubank">Nubank</option>
+              <option value="Next">Next</option>
+              <option value="PayPal">PayPal</option>
+              <option value="Cartão">Cartão</option>
+              <option value="Dinheiro">Dinheiro</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl" for="mpNote">Nota opcional (para bater com o app do banco)</label>
+          <input id="mpNote" class="input" type="text" placeholder="Ex.: PIX Nubank 14:22 — comp. WhatsApp" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button id="btnCancelMp" class="btn btn-sm" type="button">Cancelar</button>
+          <button id="btnConfirmMp" class="btn btn-primary btn-sm" type="submit">Marcar como Pago</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAV4hkGKbHSPvtnz5Ebh6ulexWQS5QlNMg",
+      authDomain: "exercicios-lk.firebaseapp.com",
+      projectId: "exercicios-lk",
+      storageBucket: "exercicios-lk.firebasestorage.app",
+      messagingSenderId: "88380026177",
+      appId: "1:88380026177:web:a9b8474dede03f343d85c0"
+    };
+
+    const TEACHER_EMAIL = "teacher@lkenglishclasses.com.br";
+    const LS_SCRIPT_KEY = "lk_calendar_sync_url";
+
+    const WEEKDAYS = [
+      { key: "seg", label: "Seg", full: "Segunda" },
+      { key: "ter", label: "Ter", full: "Terça" },
+      { key: "qua", label: "Qua", full: "Quarta" },
+      { key: "qui", label: "Qui", full: "Quinta" },
+      { key: "sex", label: "Sex", full: "Sexta" },
+      { key: "sab", label: "Sáb", full: "Sábado" }
+    ];
+    const DAY_KEYS_ALL = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
+    const MONTHS_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let financeCfg = {
+      price1x: 60,
+      price2Plus: 40,
+      defaultDueRule: "5th_business_day",
+      defaultDueDay: 5,
+      defaultWeekendShift: "next",
+      pixKey: "",
+      pixType: "E-mail",
+      pixHolder: "",
+      pixBank: "",
+      teacherWhatsApp: "",
+      paymentMethods: "PIX, Itaú, Nubank, Next ou PayPal (cartão sob consulta)"
+    };
+    let profiles = [];
+    let profilesMap = {};
+    let billingMap = {};
+    let payments = [];
+    let calendarSnap = { updatedAt: "", busyByDate: {}, recurringBusy: {}, holidays: [] };
+
+    let editingBpUid = null;
+    let editingPayId = null;
+    let markingPayId = null;
+    let genPreviewItems = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function setOnlyView(id) {
+      ["viewLoading", "viewLogin", "viewApp"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+    }
+
+    function formatBRL(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function formatDuration(min) {
+      const m = Number(min) || 60;
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      if (h && r) return `${h}h${String(r).padStart(2, "0")}`;
+      if (h) return `${h}h`;
+      return `${r}min`;
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return toISO(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    }
+
+    function currentMonthStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function toISO(y, m, d) {
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function parseISO(iso) {
+      const [y, m, d] = String(iso || "").split("-").map(Number);
+      return { y, m, d };
+    }
+
+    function formatDateBR(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "—";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatCompetence(comp) {
+      if (!comp || !/^\d{4}-\d{2}$/.test(comp)) return comp || "—";
+      const [y, m] = comp.split("-");
+      return `${MONTHS_PT[Number(m) - 1]}/${y}`;
+    }
+
+    function waDigits(raw) {
+      const d = String(raw || "").replace(/\D/g, "");
+      if (!d) return "";
+      return d.length === 10 || d.length === 11 ? `55${d}` : d;
+    }
+
+    function waUrl(rawPhone, text) {
+      const d = waDigits(rawPhone);
+      if (!d) return "";
+      return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
+    }
+
+    function csvCell(v) {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    // Holiday classification (Google Brasil inclui datas comemorativas e meios-expedientes)
+    function defaultIsRealHoliday(name) {
+      const n = String(name || "").toLowerCase();
+      if (/mães|maes|pais|namorados|professor|servidor|véspera|vespera|cinzas|sexta-feira de carnaval|sábado de carnaval|sabado de carnaval|domingo de carnaval|domingo de páscoa|domingo de pascoa|após às|apos as|até \d+ horas|ate \d+ horas/.test(n)) {
+        return false;
+      }
+      return true;
+    }
+
+    function activeHolidayMap() {
+      const map = {};
+      (calendarSnap.holidays || []).forEach((h) => {
+        if (h && h.date && h.isHoliday !== false) map[h.date] = h.name || "Feriado";
+      });
+      return map;
+    }
+
+    function isBusinessDay(iso, holMap) {
+      const { y, m, d } = parseISO(iso);
+      const dow = new Date(y, m - 1, d).getDay();
+      if (dow === 0 || dow === 6) return false;
+      return !holMap[iso];
+    }
+
+    function daysInMonth(year, month1to12) {
+      return new Date(year, month1to12, 0).getDate();
+    }
+
+    function shiftBusinessDay(iso, mode, holMap) {
+      if (mode === "keep") return iso;
+      let { y, m, d } = parseISO(iso);
+      const cur = new Date(y, m - 1, d);
+      const step = mode === "prev" ? -1 : 1;
+      for (let i = 0; i < 20; i++) {
+        const testIso = toISO(cur.getFullYear(), cur.getMonth() + 1, cur.getDate());
+        if (isBusinessDay(testIso, holMap)) return testIso;
+        cur.setDate(cur.getDate() + step);
+      }
+      return iso;
+    }
+
+    function calcDueDate(competence, bp) {
+      const [year, month] = competence.split("-").map(Number);
+      const holMap = activeHolidayMap();
+      const last = daysInMonth(year, month);
+
+      const rule = (bp?.dueRule && bp.dueRule !== "default") ? bp.dueRule : (financeCfg.defaultDueRule || "5th_business_day");
+      const shift = (bp?.dueShift && bp.dueShift !== "default") ? bp.dueShift : (financeCfg.defaultWeekendShift || "next");
+
+      if (rule === "5th_business_day") {
+        let count = 0;
+        for (let day = 1; day <= last; day++) {
+          const iso = toISO(year, month, day);
+          if (isBusinessDay(iso, holMap)) {
+            count++;
+            if (count === 5) return iso;
+          }
+        }
+        return toISO(year, month, Math.min(8, last));
+      }
+
+      const targetDay = (bp?.dueRule === "fixed_day") ? (Number(bp.dueDay) || 5) : (Number(financeCfg.defaultDueDay) || 5);
+      const baseIso = toISO(year, month, Math.min(Math.max(1, targetDay), last));
+      return shiftBusinessDay(baseIso, shift, holMap);
+    }
+
+    function getUnitPrice(bp, weekdaysCount) {
+      if (bp?.priceMode === "custom" && Number(bp.customPricePerClass) >= 0) {
+        return Number(bp.customPricePerClass);
+      }
+      const freq = weekdaysCount || Number(bp?.classesPerWeek) || 1;
+      return freq >= 2 ? Number(financeCfg.price2Plus || 40) : Number(financeCfg.price1x || 60);
+    }
+
+    function computeClassDates(competence, weekdaysArr) {
+      const [year, month] = competence.split("-").map(Number);
+      const last = daysInMonth(year, month);
+      const holMap = activeHolidayMap();
+      const set = new Set(Array.isArray(weekdaysArr) ? weekdaysArr : []);
+      const out = [];
+      for (let day = 1; day <= last; day++) {
+        const dt = new Date(year, month - 1, day);
+        const dk = DAY_KEYS_ALL[dt.getDay()];
+        if (set.has(dk)) {
+          const iso = toISO(year, month, day);
+          out.push({
+            date: iso,
+            dayKey: dk,
+            holidayName: holMap[iso] || "",
+            included: true
+          });
+        }
+      }
+      return out;
+    }
+
+    function effectivePaymentStatus(pay) {
+      if (pay.status === "paid") return "paid";
+      if (pay.status === "cancelled") return "cancelled";
+      if (pay.dueDate && pay.dueDate < todayISO()) return "overdue";
+      return "pending";
+    }
+
+    function statusBadge(st) {
+      if (st === "paid") return `<span class="badge badge-ok">Pago</span>`;
+      if (st === "overdue") return `<span class="badge badge-bad">Em atraso</span>`;
+      if (st === "cancelled") return `<span class="badge badge-neutral">Isento / Cancel.</span>`;
+      return `<span class="badge badge-warn">Em aberto</span>`;
+    }
+
+    function studentName(uid) {
+      const p = profilesMap[uid];
+      if (!p) return "Aluno(a)";
+      return `${p.firstName || ""} ${p.lastName || ""}`.trim() || p.email || "Aluno(a)";
+    }
+
+    function suggestWeekdaysFromProfile(p) {
+      if (!p?.availability || typeof p.availability !== "object") return [];
+      return WEEKDAYS.filter((w) => Array.isArray(p.availability[w.key]) && p.availability[w.key].length > 0).map((w) => w.key);
+    }
+
+    // Init UI static pieces
+    $("pmMonth").value = currentMonthStr();
+    $("bpWeekdaysBox").innerHTML = WEEKDAYS.map(
+      (w) => `<label class="day-pill"><input type="checkbox" name="bpWeekday" value="${w.key}" /> ${w.full}</label>`
+    ).join("");
+    $("cfgScriptUrl").value = localStorage.getItem(LS_SCRIPT_KEY) || "";
+
+    // Tabs
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+        ["tabPayments", "tabBilling", "tabCalendar", "tabSettings"].forEach((id) => {
+          $(id).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    // Conditional fields
+    function toggleCfgDueDay() {
+      $("cfgDueDayWrap").style.opacity = $("cfgDueRule").value === "fixed_day" ? "1" : "0.45";
+    }
+    function toggleBpFields() {
+      $("bpCustomPrice").disabled = $("bpPriceMode").value !== "custom";
+      $("bpDueDayWrap").style.opacity = $("bpDueRule").value === "fixed_day" ? "1" : "0.45";
+    }
+    function togglePayPaidFields() {
+      $("payPaidFields").classList.toggle("hidden", $("payStatus").value !== "paid");
+    }
+    $("cfgDueRule").addEventListener("change", toggleCfgDueDay);
+    $("bpPriceMode").addEventListener("change", toggleBpFields);
+    $("bpDueRule").addEventListener("change", toggleBpFields);
+    $("payStatus").addEventListener("change", togglePayPaidFields);
+    $("bpWeekdaysBox").addEventListener("change", updateBpHint);
+
+    function updateBpHint() {
+      const checked = [...document.querySelectorAll('input[name="bpWeekday"]:checked')];
+      const count = checked.length;
+      if (!count) {
+        $("bpClassesPerWeekHint").textContent = "Selecione ao menos 1 dia fixo para calcular as datas do mês automaticamente.";
+        return;
+      }
+      const priceAuto = count >= 2 ? financeCfg.price2Plus : financeCfg.price1x;
+      $("bpClassesPerWeekHint").textContent = `${count}x por semana — pela tabela padrão: ${formatBRL(priceAuto)} por aula.`;
+    }
+
+    // Load all Firestore data
+    async function loadAll() {
+      try {
+        const [cfgSnap, profSnap, bpSnap, paySnap, calSnap] = await Promise.all([
+          getDoc(doc(db, "settings", "finance")),
+          getDocs(collection(db, "profiles")),
+          getDocs(collection(db, "billingProfiles")),
+          getDocs(collection(db, "payments")),
+          getDoc(doc(db, "calendarPublic", "snapshot"))
+        ]);
+
+        if (cfgSnap.exists()) financeCfg = { ...financeCfg, ...cfgSnap.data() };
+
+        profilesMap = {};
+        profiles = profSnap.docs
+          .map((d) => ({ uid: d.id, ...d.data() }))
+          .sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, "pt-BR"));
+        profiles.forEach((p) => { profilesMap[p.uid] = p; });
+
+        billingMap = {};
+        bpSnap.forEach((d) => { billingMap[d.id] = d.data(); });
+
+        payments = paySnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+        if (calSnap.exists()) {
+          calendarSnap = { updatedAt: "", busyByDate: {}, recurringBusy: {}, holidays: [], ...calSnap.data() };
+        }
+
+        renderSettings();
+        renderCalendar();
+        renderBillingTable();
+        renderPaymentsTable();
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao carregar dados financeiros no Firestore. Confira as Regras publicadas.");
+      }
+    }
+
+    // RENDER: Settings
+    function renderSettings() {
+      $("cfgPrice1x").value = financeCfg.price1x ?? 60;
+      $("cfgPrice2Plus").value = financeCfg.price2Plus ?? 40;
+      $("cfgDueRule").value = financeCfg.defaultDueRule || "5th_business_day";
+      $("cfgDueDay").value = financeCfg.defaultDueDay ?? 5;
+      $("cfgWeekendShift").value = financeCfg.defaultWeekendShift || "next";
+      $("cfgPixKey").value = financeCfg.pixKey || "";
+      $("cfgPixType").value = financeCfg.pixType || "E-mail";
+      $("cfgPixHolder").value = financeCfg.pixHolder || "";
+      $("cfgPixBank").value = financeCfg.pixBank || "";
+      $("cfgWhatsapp").value = financeCfg.teacherWhatsApp || "";
+      $("cfgMethods").value = financeCfg.paymentMethods || "";
+      toggleCfgDueDay();
+    }
+
+    $("cfgForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("btnSaveCfg").disabled = true;
+      const payload = {
+        price1x: Number($("cfgPrice1x").value) || 0,
+        price2Plus: Number($("cfgPrice2Plus").value) || 0,
+        defaultDueRule: $("cfgDueRule").value,
+        defaultDueDay: Math.min(31, Math.max(1, parseInt($("cfgDueDay").value, 10) || 5)),
+        defaultWeekendShift: $("cfgWeekendShift").value,
+        pixKey: $("cfgPixKey").value.trim(),
+        pixType: $("cfgPixType").value,
+        pixHolder: $("cfgPixHolder").value.trim(),
+        pixBank: $("cfgPixBank").value.trim(),
+        teacherWhatsApp: $("cfgWhatsapp").value.trim(),
+        paymentMethods: $("cfgMethods").value.trim(),
+        updatedAt: serverTimestamp()
+      };
+      try {
+        await setDoc(doc(db, "settings", "finance"), payload, { merge: true });
+        financeCfg = { ...financeCfg, ...payload };
+        renderBillingTable();
+        showToast("Configurações financeiras salvas!");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao salvar configurações.");
+      } finally {
+        $("btnSaveCfg").disabled = false;
+      }
+    });
+
+    $("btnSaveScriptLocal").addEventListener("click", () => {
+      let url = $("cfgScriptUrl").value.trim();
+      if (url) {
+        url = url.replace(/\/macros\/u\/\d+\/s\//, "/macros/s/");
+        $("cfgScriptUrl").value = url;
+      }
+      localStorage.setItem(LS_SCRIPT_KEY, url);
+      showToast(url ? "URL salva neste navegador!" : "URL removida deste navegador.");
+    });
+
+    // RENDER: Calendar & Holidays
+    function renderCalendar() {
+      if (calendarSnap.updatedAt) {
+        const dt = new Date(calendarSnap.updatedAt);
+        const dtTxt = isNaN(dt.getTime()) ? calendarSnap.updatedAt : dt.toLocaleString("pt-BR");
+        const dateCount = Object.keys(calendarSnap.busyByDate || {}).length;
+        $("calSyncStatus").textContent = `Última sincronização: ${dtTxt} • ${dateCount} dias com horários ocupados.`;
+      } else {
+        $("calSyncStatus").textContent = "Nenhuma sincronização registrada ainda. Cole sua URL /exec em Configurações e clique em Sincronizar.";
+      }
+
+      $("calRecurringGrid").innerHTML = WEEKDAYS.map((w) => {
+        const hours = (calendarSnap.recurringBusy?.[w.key] || []);
+        const chips = hours.length
+          ? hours.map((h) => `<span class="slot-chip">${esc(h)}</span>`).join("")
+          : `<span class="muted-sm">Livre</span>`;
+        return `<div class="rec-col"><h4>${w.full}</h4><div>${chips}</div></div>`;
+      }).join("");
+
+      const list = [...(calendarSnap.holidays || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const activeCount = list.filter((h) => h.isHoliday !== false).length;
+      $("calHolidayCount").textContent = `${activeCount} ativos`;
+
+      if (!list.length) {
+        $("holTableBody").innerHTML = `<tr><td colspan="5" class="muted-sm">Nenhum feriado carregado. Clique em "Sincronizar Agenda Agora" ou adicione manualmente.</td></tr>`;
+        return;
+      }
+
+      $("holTableBody").innerHTML = list.map((h, idx) => {
+        const checked = h.isHoliday !== false ? "checked" : "";
+        const origin = h.manual ? `<span class="badge badge-info">Manual</span>` : `<span class="badge badge-neutral">Google</span>`;
+        const delBtn = h.manual ? `<button class="btn btn-sm btn-danger" data-del-hol="${esc(h.date)}" type="button">Excluir</button>` : `<span class="muted-sm">—</span>`;
+        return `
+          <tr>
+            <td><input type="checkbox" data-hol-toggle="${esc(h.date)}" ${checked} style="width:17px;height:17px;accent-color:var(--primary);cursor:pointer;" /></td>
+            <td><strong>${formatDateBR(h.date)}</strong></td>
+            <td>${esc(h.name)}</td>
+            <td>${origin}</td>
+            <td style="text-align:right;">${delBtn}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    function mergeAndSaveCalendarJson(data) {
+      if (!data || typeof data !== "object" || !data.busyByDate) {
+        throw new Error("Formato JSON inválido.");
+      }
+      const prevMap = {};
+      (calendarSnap.holidays || []).forEach((h) => { prevMap[h.date] = h; });
+
+      const mergedMap = {};
+      // Preserva feriados manuais
+      (calendarSnap.holidays || []).filter((h) => h.manual).forEach((h) => {
+        mergedMap[h.date] = h;
+      });
+      // Mescla os vindos do Google mantendo escolha anterior do professor se existir
+      (data.holidays || []).forEach((h) => {
+        if (!h?.date) return;
+        const prev = prevMap[h.date];
+        mergedMap[h.date] = {
+          date: h.date,
+          name: String(h.name || "Feriado"),
+          isHoliday: prev ? (prev.isHoliday !== false) : defaultIsRealHoliday(h.name),
+          manual: false
+        };
+      });
+
+      const mergedHolidays = Object.values(mergedMap).sort((a, b) => a.date.localeCompare(b.date));
+      const nextSnap = {
+        updatedAt: data.updatedAt || new Date().toISOString(),
+        timezone: data.timezone || "America/Sao_Paulo",
+        busyByDate: data.busyByDate || {},
+        recurringBusy: data.recurringBusy || {},
+        holidays: mergedHolidays
+      };
+      return setDoc(doc(db, "calendarPublic", "snapshot"), nextSnap).then(() => {
+        calendarSnap = nextSnap;
+        renderCalendar();
+      });
+    }
+
+    $("btnSyncCalendar").addEventListener("click", async () => {
+      const hint = $("calQuickHint");
+      hint.classList.add("hidden");
+      let url = ($("cfgScriptUrl").value || localStorage.getItem(LS_SCRIPT_KEY) || "").trim();
+      if (!url) {
+        hint.className = "alert alert-warn";
+        hint.textContent = "Antes de sincronizar, cole a URL /exec do Apps Script na aba Configurações e salve.";
+        hint.classList.remove("hidden");
+        return;
+      }
+      url = url.replace(/\/macros\/u\/\d+\/s\//, "/macros/s/");
+      if (!url.includes("/exec")) {
+        hint.className = "alert alert-warn";
+        hint.textContent = "Use o link original terminado em /exec (não o link temporário echo?...).";
+        hint.classList.remove("hidden");
+        return;
+      }
+
+      $("btnSyncCalendar").disabled = true;
+      try {
+        const res = await fetch(url, { redirect: "follow" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        await mergeAndSaveCalendarJson(data);
+        showToast("Agenda e feriados sincronizados!");
+      } catch (err) {
+        console.error(err);
+        hint.className = "alert alert-bad";
+        hint.textContent = "Não foi possível buscar automaticamente da URL (possível bloqueio de rede/CORS). Você pode abrir a URL /exec no navegador, copiar o JSON e usar a alternativa abaixo.";
+        hint.classList.remove("hidden");
+        $("manualJsonDetails").open = true;
+      } finally {
+        $("btnSyncCalendar").disabled = false;
+      }
+    });
+
+    $("btnImportManualJson").addEventListener("click", async () => {
+      const raw = $("manualJsonInput").value.trim();
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        await mergeAndSaveCalendarJson(data);
+        $("manualJsonInput").value = "";
+        showToast("JSON da Agenda importado com sucesso!");
+      } catch (err) {
+        console.error(err);
+        alert("JSON inválido. Confira se copiou o texto inteiro começando em { e terminando em }.");
+      }
+    });
+
+    $("holTableBody").addEventListener("change", (e) => {
+      const dt = e.target.dataset.holToggle;
+      if (!dt) return;
+      const item = (calendarSnap.holidays || []).find((h) => h.date === dt);
+      if (item) item.isHoliday = e.target.checked;
+      $("calHolidayCount").textContent = `${(calendarSnap.holidays || []).filter((h) => h.isHoliday !== false).length} ativos`;
+    });
+
+    $("holTableBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del-hol]");
+      if (!btn) return;
+      calendarSnap.holidays = (calendarSnap.holidays || []).filter((h) => h.date !== btn.dataset.delHol);
+      renderCalendar();
+    });
+
+    $("holForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const date = $("holDate").value;
+      const name = $("holName").value.trim();
+      if (!date || !name) return;
+      const list = (calendarSnap.holidays || []).filter((h) => h.date !== date);
+      list.push({ date, name, isHoliday: true, manual: true });
+      list.sort((a, b) => a.date.localeCompare(b.date));
+      calendarSnap.holidays = list;
+      $("holForm").reset();
+      try {
+        await setDoc(doc(db, "calendarPublic", "snapshot"), calendarSnap);
+        renderCalendar();
+        showToast("Feriado/recesso adicionado e salvo!");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao salvar feriado.");
+      }
+    });
+
+    $("btnSaveHolidays").addEventListener("click", async () => {
+      $("btnSaveHolidays").disabled = true;
+      try {
+        await setDoc(doc(db, "calendarPublic", "snapshot"), calendarSnap);
+        renderCalendar();
+        showToast("Lista de feriados salva!");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao salvar lista.");
+      } finally {
+        $("btnSaveHolidays").disabled = false;
+      }
+    });
+
+    // RENDER: Billing Profiles Table
+    function renderBillingTable() {
+      const q = $("bpSearch").value.trim().toLowerCase();
+      const filter = $("bpFilter").value;
+
+      const rows = profiles.filter((p) => {
+        const bp = billingMap[p.uid];
+        const st = p.accountStatus || "active";
+        if (filter === "active" && st !== "active") return false;
+        if (filter === "configured" && !bp) return false;
+        if (filter === "missing" && bp) return false;
+        if (filter === "hidden" && !bp?.hideFromStudent) return false;
+        if (!q) return true;
+        return `${p.firstName || ""} ${p.lastName || ""} ${p.email || ""} ${bp?.payerName || ""}`.toLowerCase().includes(q);
+      });
+
+      if (!rows.length) {
+        $("bpTableBody").innerHTML = `<tr><td colspan="6" class="muted-sm">Nenhum aluno encontrado.</td></tr>`;
+        return;
+      }
+
+      $("bpTableBody").innerHTML = rows.map((p) => {
+        const bp = billingMap[p.uid];
+        const st = p.accountStatus || "active";
+        const stLabel = st === "active" ? "Ativo" : st === "paused" ? "Pausado" : st === "pending" ? "Pendente" : st === "placement" ? "Placement" : "Suspenso";
+        const days = bp?.weekdays?.length
+          ? bp.weekdays.map((dk) => WEEKDAYS.find((w) => w.key === dk)?.label || dk).join(", ")
+          : `<span class="muted-sm">Não definido</span>`;
+        const dur = bp ? formatDuration(bp.durationMinutes) : "—";
+        const unitPrice = bp ? getUnitPrice(bp, bp.weekdays?.length || p.classesPerWeek || 1) : null;
+        const priceTxt = bp
+          ? `${formatBRL(unitPrice)}<br><span class="muted-sm">${bp.priceMode === "custom" ? "Fixo" : "Tabela"}</span>`
+          : `<span class="muted-sm">—</span>`;
+        const dueTxt = bp
+          ? (bp.dueRule === "fixed_day" ? `Dia ${bp.dueDay || 15}` : (bp.dueRule === "5th_business_day" ? "5º dia útil" : "Padrão"))
+          : `<span class="muted-sm">—</span>`;
+        const payerTxt = bp?.payerName
+          ? `<strong>${esc(bp.payerName)}</strong>${bp.payerRelation ? ` <span class="muted-sm">(${esc(bp.payerRelation)})</span>` : ""}`
+          : `<span class="muted-sm">Próprio aluno</span>`;
+        const visBadge = bp?.hideFromStudent
+          ? `<br><span class="badge badge-warn" style="margin-top:3px;">Oculto do aluno</span>`
+          : (bp?.billingEnabled === false ? `<br><span class="badge badge-neutral" style="margin-top:3px;">Fora da cobrança</span>` : "");
+
+        return `
+          <tr>
+            <td><strong>${esc(p.firstName)} ${esc(p.lastName)}</strong><br><span class="muted-sm">${esc(p.email)} • ${stLabel}</span></td>
+            <td>${days}<br><span class="muted-sm">${dur}</span></td>
+            <td>${priceTxt}</td>
+            <td>${dueTxt}</td>
+            <td>${payerTxt}${visBadge}</td>
+            <td style="text-align:right;"><button class="btn btn-sm" data-edit-bp="${esc(p.uid)}" type="button">${bp ? "Editar" : "Configurar"}</button></td>
+          </tr>`;
+      }).join("");
+    }
+
+    $("bpSearch").addEventListener("input", renderBillingTable);
+    $("bpFilter").addEventListener("change", renderBillingTable);
+
+    $("bpTableBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-edit-bp]");
+      if (btn) openBpModal(btn.dataset.editBp);
+    });
+
+    function openBpModal(uid) {
+      const p = profilesMap[uid];
+      if (!p) return;
+      editingBpUid = uid;
+      const bp = billingMap[uid] || {};
+      $("bpModalTitle").textContent = `${p.firstName || ""} ${p.lastName || ""}`.trim();
+      $("bpModalSub").textContent = `${p.email || ""} • Plano do portal: ${p.paymentPlan || "—"} (${p.classesPerWeek || "?"}x/sem.)`;
+
+      $("bpEnabled").checked = bp.billingEnabled !== false;
+      const initialDays = Array.isArray(bp.weekdays) ? bp.weekdays : suggestWeekdaysFromProfile(p);
+      document.querySelectorAll('input[name="bpWeekday"]').forEach((cb) => {
+        cb.checked = initialDays.includes(cb.value);
+      });
+      $("bpDuration").value = bp.durationMinutes || 60;
+      $("bpPriceMode").value = bp.priceMode || "auto";
+      $("bpCustomPrice").value = bp.customPricePerClass ?? "";
+      $("bpDueRule").value = bp.dueRule || "default";
+      $("bpDueDay").value = bp.dueDay || 15;
+      $("bpShift").value = bp.dueShift || "default";
+      $("bpPayerName").value = bp.payerName || "";
+      $("bpPayerRelation").value = bp.payerRelation || "";
+      $("bpPayerPhone").value = bp.payerPhone || "";
+      $("bpPayerEmail").value = bp.payerEmail || "";
+      $("bpPreferredMethod").value = bp.preferredMethod || "PIX";
+      $("bpNotes").value = bp.notes || "";
+      $("bpHideStudent").checked = Boolean(bp.hideFromStudent);
+      $("bpSyncExistingPayments").checked = true;
+
+      toggleBpFields();
+      updateBpHint();
+      $("bpModal").classList.remove("hidden");
+    }
+
+    function closeBpModal() { $("bpModal").classList.add("hidden"); }
+    $("btnCloseBp").addEventListener("click", closeBpModal);
+    $("btnCancelBp").addEventListener("click", closeBpModal);
+
+    $("bpForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!editingBpUid) return;
+      const weekdays = [...document.querySelectorAll('input[name="bpWeekday"]:checked')].map((el) => el.value);
+      if ($("bpEnabled").checked && !weekdays.length) {
+        alert("Selecione pelo menos 1 dia fixo de aula.");
+        return;
+      }
+      if ($("bpPriceMode").value === "custom" && $("bpCustomPrice").value === "") {
+        alert("Informe o valor fixo por aula.");
+        return;
+      }
+      $("btnSaveBp").disabled = true;
+      const hideFlag = $("bpHideStudent").checked;
+      const payload = {
+        uid: editingBpUid,
+        billingEnabled: $("bpEnabled").checked,
+        weekdays,
+        classesPerWeek: weekdays.length || Number(profilesMap[editingBpUid]?.classesPerWeek) || 1,
+        durationMinutes: Math.max(15, parseInt($("bpDuration").value, 10) || 60),
+        priceMode: $("bpPriceMode").value,
+        customPricePerClass: $("bpPriceMode").value === "custom" ? Number($("bpCustomPrice").value) : null,
+        dueRule: $("bpDueRule").value,
+        dueDay: Math.min(31, Math.max(1, parseInt($("bpDueDay").value, 10) || 15)),
+        dueShift: $("bpShift").value,
+        payerName: $("bpPayerName").value.trim(),
+        payerRelation: $("bpPayerRelation").value.trim(),
+        payerPhone: $("bpPayerPhone").value.trim(),
+        payerEmail: $("bpPayerEmail").value.trim(),
+        preferredMethod: $("bpPreferredMethod").value,
+        notes: $("bpNotes").value.trim(),
+        hideFromStudent: hideFlag,
+        updatedAt: serverTimestamp()
+      };
+      try {
+        const tasks = [setDoc(doc(db, "billingProfiles", editingBpUid), payload, { merge: true })];
+        if ($("bpSyncExistingPayments").checked) {
+          payments.filter((x) => x.uid === editingBpUid && Boolean(x.hideFromStudent) !== hideFlag).forEach((x) => {
+            tasks.push(updateDoc(doc(db, "payments", x.id), { hideFromStudent: hideFlag, updatedAt: serverTimestamp() }));
+            x.hideFromStudent = hideFlag;
+          });
+        }
+        await Promise.all(tasks);
+        billingMap[editingBpUid] = payload;
+        renderBillingTable();
+        renderPaymentsTable();
+        closeBpModal();
+        showToast("Ficha financeira salva!");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao salvar ficha financeira.");
+      } finally {
+        $("btnSaveBp").disabled = false;
+      }
+    });
+
+    // RENDER: Payments Table
+    function renderPaymentsTable() {
+      const comp = $("pmMonth").value || currentMonthStr();
+      const q = $("pmSearch").value.trim().toLowerCase();
+      const filter = $("pmFilterStatus").value;
+
+      const monthItems = payments.filter((x) => x.competence === comp);
+      let recTotal = 0, pendTotal = 0, overTotal = 0;
+      monthItems.forEach((x) => {
+        const st = effectivePaymentStatus(x);
+        const val = Number(x.amount || 0);
+        if (st === "paid") recTotal += val;
+        else if (st === "overdue") overTotal += val;
+        else if (st === "pending") pendTotal += val;
+      });
+      $("pmStatReceived").textContent = formatBRL(recTotal);
+      $("pmStatPending").textContent = formatBRL(pendTotal);
+      $("pmStatOverdue").textContent = formatBRL(overTotal);
+      $("pmStatCount").textContent = monthItems.length;
+
+      const filtered = monthItems
+        .filter((x) => {
+          const st = effectivePaymentStatus(x);
+          if (filter !== "all" && st !== filter) return false;
+          if (!q) return true;
+          const nm = studentName(x.uid);
+          return `${nm} ${x.payerName || ""} ${x.description || ""}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR"));
+
+      if (!filtered.length) {
+        $("pmTableBody").innerHTML = `<tr><td colspan="6" class="muted-sm">Nenhuma cobrança para ${formatCompetence(comp)}. Clique em <strong>Gerar cobranças do mês</strong> para calcular automaticamente.</td></tr>`;
+        return;
+      }
+
+      $("pmTableBody").innerHTML = filtered.map((x) => {
+        const st = effectivePaymentStatus(x);
+        const bp = billingMap[x.uid];
+        const stu = profilesMap[x.uid];
+        const phone = bp?.payerPhone || stu?.phone || "";
+        const hols = Array.isArray(x.holidayConflicts) ? x.holidayConflicts : [];
+        const holBadge = hols.length
+          ? `<br><span class="badge badge-warn" style="margin-top:3px;">⚠ ${hols.length} feriado(s)</span>`
+          : "";
+        const hideBadge = x.hideFromStudent
+          ? ` <span class="badge badge-neutral" title="Oculto do login do aluno">Oculto</span>`
+          : "";
+        const payerInfo = x.payerName
+          ? `<br><span class="muted-sm">Pagador: ${esc(x.payerName)}</span>`
+          : "";
+        const paidInfo = (st === "paid" && (x.paidAt || x.paymentMethod))
+          ? `<br><span class="muted-sm">${x.paidAt ? formatDateBR(x.paidAt) : ""} ${esc(x.paymentMethod || "")}</span>`
+          : "";
+
+        let waText = "";
+        if (st === "paid") {
+          waText = `Olá! Confirmando o recebimento da mensalidade de ${formatCompetence(x.competence)} (${formatBRL(x.amount)}) — ${studentName(x.uid)}. Obrigado!`;
+        } else {
+          const holTxt = hols.length
+            ? `\nObs.: há aula prevista em feriado (${hols.map((h) => `${formatDateBR(h.date)} - ${h.name}`).join("; ")}). A princípio mantemos a aula; me avise se preferir reagendar.`
+            : "";
+          waText = `Olá! Segue o resumo da mensalidade de ${formatCompetence(x.competence)} — ${studentName(x.uid)}:\n• ${x.classCount || "?"} aulas (${formatDuration(x.durationMinutes)})\n• Valor: ${formatBRL(x.amount)}\n• Vencimento: ${formatDateBR(x.dueDate)}${financeCfg.pixKey ? `\n• PIX (${financeCfg.pixType || "chave"}): ${financeCfg.pixKey}` : ""}${holTxt}`;
+        }
+        const waBtn = waDigits(phone)
+          ? `<a class="btn btn-sm" href="${waUrl(phone, waText)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
+          : "";
+        const payBtn = (st === "pending" || st === "overdue")
+          ? `<button class="btn btn-sm btn-ok" data-mark-paid="${esc(x.id)}" type="button">Pagar</button>`
+          : "";
+
+        return `
+          <tr>
+            <td><strong>${esc(studentName(x.uid))}</strong>${hideBadge}${payerInfo}</td>
+            <td>${x.classCount ?? "—"} aulas <span class="muted-sm">(${formatDuration(x.durationMinutes)})</span>${holBadge}</td>
+            <td><strong>${formatBRL(x.amount)}</strong></td>
+            <td>${formatDateBR(x.dueDate)}</td>
+            <td>${statusBadge(st)}${paidInfo}</td>
+            <td style="text-align:right;">
+              <div class="row-actions">
+                ${payBtn}
+                ${waBtn}
+                <button class="btn btn-sm" data-edit-pay="${esc(x.id)}" type="button">Editar</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    $("pmMonth").addEventListener("change", renderPaymentsTable);
+    $("pmSearch").addEventListener("input", renderPaymentsTable);
+    $("pmFilterStatus").addEventListener("change", renderPaymentsTable);
+    $("btnRefreshAll").addEventListener("click", loadAll);
+
+    $("pmTableBody").addEventListener("click", (e) => {
+      const mpBtn = e.target.closest("[data-mark-paid]");
+      if (mpBtn) { openMarkPaidModal(mpBtn.dataset.markPaid); return; }
+      const edBtn = e.target.closest("[data-edit-pay]");
+      if (edBtn) openPayModal(edBtn.dataset.editPay);
+    });
+
+    // GENERATE MONTH MODAL
+    $("btnGenerateMonth").addEventListener("click", () => {
+      const comp = $("pmMonth").value || currentMonthStr();
+      const activeStudents = profiles.filter((p) => {
+        const bp = billingMap[p.uid];
+        return (p.accountStatus || "active") === "active" && (!bp || bp.billingEnabled !== false);
+      });
+
+      genPreviewItems = activeStudents.map((p) => {
+        const bp = billingMap[p.uid] || {};
+        const id = `${p.uid}_${comp}`;
+        const exists = payments.some((x) => x.id === id);
+        const weekdays = Array.isArray(bp.weekdays) && bp.weekdays.length ? bp.weekdays : [];
+        const dates = weekdays.length ? computeClassDates(comp, weekdays) : [];
+        const unitPrice = getUnitPrice(bp, weekdays.length || p.classesPerWeek || 1);
+        const dur = bp.durationMinutes || 60;
+        const dueDate = calcDueDate(comp, bp);
+        return {
+          uid: p.uid,
+          id,
+          name: studentName(p.uid),
+          exists,
+          hasWeekdays: weekdays.length > 0,
+          selected: !exists && weekdays.length > 0,
+          dates,
+          unitPrice,
+          durationMinutes: dur,
+          amount: Number((dates.length * unitPrice).toFixed(2)),
+          dueDate,
+          payerName: bp.payerName || "",
+          hideFromStudent: Boolean(bp.hideFromStudent)
+        };
+      });
+
+      $("genTitle").textContent = `Gerar Cobranças — ${formatCompetence(comp)}`;
+      renderGenModal();
+      $("genModal").classList.remove("hidden");
+    });
+
+    function renderGenModal() {
+      const toCreate = genPreviewItems.filter((i) => i.selected);
+      const total = toCreate.reduce((acc, i) => acc + Number(i.amount || 0), 0);
+      const missing = genPreviewItems.filter((i) => !i.exists && !i.hasWeekdays).length;
+      $("genSummary").innerHTML = `<strong>${toCreate.length}</strong> cobrança(s) selecionada(s) • Total previsto: <strong>${formatBRL(total)}</strong>` +
+        (missing ? `<br>⚠ ${missing} aluno(s) ativo(s) ainda sem dias fixos configurados na aba <strong>Alunos & Regras</strong>.` : "");
+
+      $("genList").innerHTML = genPreviewItems.map((it, idx) => {
+        if (it.exists) {
+          return `<div class="gen-card exists"><strong>${esc(it.name)}</strong> — <span class="badge badge-ok">Já lançada neste mês</span></div>`;
+        }
+        if (!it.hasWeekdays) {
+          return `<div class="gen-card exists"><strong>${esc(it.name)}</strong> — <span class="badge badge-warn">Configure os dias fixos em Alunos & Regras</span></div>`;
+        }
+        const chips = it.dates.map((dt, dIdx) => {
+          const { d, m } = parseISO(dt.date);
+          const lbl = `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
+          const holMark = dt.holidayName ? ` ⚠ ${esc(dt.holidayName)}` : "";
+          return `<label class="date-chip ${dt.holidayName ? "hol" : ""}" title="${dt.holidayName ? esc(dt.holidayName) : "Aula normal"}">
+            <input type="checkbox" data-gen-date="${idx}:${dIdx}" ${dt.included ? "checked" : ""} />
+            ${lbl}${holMark}
+          </label>`;
+        }).join("");
+        const includedCount = it.dates.filter((d) => d.included).length;
+
+        return `
+          <div class="gen-card">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
+              <label class="check-item">
+                <input type="checkbox" data-gen-sel="${idx}" ${it.selected ? "checked" : ""} />
+                <strong>${esc(it.name)}</strong>
+                <span class="muted-sm">(${includedCount} aulas • ${formatDuration(it.durationMinutes)} • ${formatBRL(it.unitPrice)}/aula)</span>
+                ${it.hideFromStudent ? `<span class="badge badge-warn">Oculto</span>` : ""}
+              </label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span class="muted-sm">Venc.:</span>
+                <input class="input" type="date" data-gen-due="${idx}" value="${it.dueDate}" style="width:148px; padding:5px 8px; font-size:0.82rem;" />
+                <span class="muted-sm">R$</span>
+                <input class="input" type="number" step="0.01" min="0" data-gen-amt="${idx}" value="${it.amount.toFixed(2)}" style="width:102px; padding:5px 8px; font-size:0.82rem; font-weight:700;" />
+              </div>
+            </div>
+            <div class="gen-dates">${chips}</div>
+          </div>`;
+      }).join("");
+    }
+
+    $("genList").addEventListener("change", (e) => {
+      const selIdx = e.target.dataset.genSel;
+      if (selIdx !== undefined) {
+        genPreviewItems[Number(selIdx)].selected = e.target.checked;
+        renderGenModal();
+        return;
+      }
+      const datePair = e.target.dataset.genDate;
+      if (datePair) {
+        const [i, d] = datePair.split(":").map(Number);
+        genPreviewItems[i].dates[d].included = e.target.checked;
+        const cnt = genPreviewItems[i].dates.filter((x) => x.included).length;
+        genPreviewItems[i].amount = Number((cnt * genPreviewItems[i].unitPrice).toFixed(2));
+        renderGenModal();
+        return;
+      }
+      const dueIdx = e.target.dataset.genDue;
+      if (dueIdx !== undefined) {
+        genPreviewItems[Number(dueIdx)].dueDate = e.target.value;
+        return;
+      }
+      const amtIdx = e.target.dataset.genAmt;
+      if (amtIdx !== undefined) {
+        genPreviewItems[Number(amtIdx)].amount = Number(e.target.value) || 0;
+        const toCreate = genPreviewItems.filter((i) => i.selected);
+        const total = toCreate.reduce((acc, i) => acc + Number(i.amount || 0), 0);
+        $("genSummary").innerHTML = `<strong>${toCreate.length}</strong> cobrança(s) selecionada(s) • Total previsto: <strong>${formatBRL(total)}</strong>`;
+      }
+    });
+
+    function closeGenModal() { $("genModal").classList.add("hidden"); }
+    $("btnCloseGen").addEventListener("click", closeGenModal);
+    $("btnCancelGen").addEventListener("click", closeGenModal);
+
+    $("btnConfirmGen").addEventListener("click", async () => {
+      const comp = $("pmMonth").value || currentMonthStr();
+      const selected = genPreviewItems.filter((i) => i.selected && !i.exists);
+      if (!selected.length) {
+        alert("Nenhuma cobrança selecionada para gerar.");
+        return;
+      }
+      $("btnConfirmGen").disabled = true;
+      try {
+        await Promise.all(selected.map((it) => {
+          const includedDates = it.dates.filter((d) => d.included);
+          const holConflicts = includedDates
+            .filter((d) => d.holidayName)
+            .map((d) => ({ date: d.date, name: d.holidayName }));
+          const docData = {
+            uid: it.uid,
+            competence: comp,
+            description: `Mensalidade ${formatCompetence(comp)} — ${includedDates.length} aula(s) (${formatDuration(it.durationMinutes)})`,
+            classCount: includedDates.length,
+            durationMinutes: it.durationMinutes,
+            unitPrice: it.unitPrice,
+            classDates: includedDates.map((d) => d.date),
+            holidayConflicts: holConflicts,
+            amount: Number(it.amount) || 0,
+            dueDate: it.dueDate,
+            status: "pending",
+            paidAt: "",
+            paymentMethod: "",
+            receiptNote: "",
+            payerName: it.payerName,
+            hideFromStudent: it.hideFromStudent,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          };
+          return setDoc(doc(db, "payments", it.id), docData);
+        }));
+        closeGenModal();
+        await loadAll();
+        showToast(`${selected.length} cobrança(s) gerada(s) para ${formatCompetence(comp)}!`);
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao gerar cobranças.");
+      } finally {
+        $("btnConfirmGen").disabled = false;
+      }
+    });
+
+    // QUICK MARK PAID MODAL
+    function openMarkPaidModal(payId) {
+      const x = payments.find((p) => p.id === payId);
+      if (!x) return;
+      markingPayId = payId;
+      const bp = billingMap[x.uid];
+      $("mpTitle").textContent = `Confirmar Pagamento — ${studentName(x.uid)}`;
+      $("mpSub").textContent = `${formatCompetence(x.competence)} • ${formatBRL(x.amount)}${x.payerName ? ` • Pagador: ${x.payerName}` : ""}`;
+      $("mpDate").value = todayISO();
+      $("mpMethod").value = bp?.preferredMethod || "PIX";
+      $("mpNote").value = x.receiptNote || "";
+      $("markPaidModal").classList.remove("hidden");
+    }
+    function closeMpModal() { $("markPaidModal").classList.add("hidden"); }
+    $("btnCloseMp").addEventListener("click", closeMpModal);
+    $("btnCancelMp").addEventListener("click", closeMpModal);
+
+    $("mpForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!markingPayId) return;
+      $("btnConfirmMp").disabled = true;
+      const updates = {
+        status: "paid",
+        paidAt: $("mpDate").value || todayISO(),
+        paymentMethod: $("mpMethod").value,
+        receiptNote: $("mpNote").value.trim(),
+        updatedAt: serverTimestamp()
+      };
+      try {
+        await updateDoc(doc(db, "payments", markingPayId), updates);
+        const item = payments.find((p) => p.id === markingPayId);
+        if (item) Object.assign(item, updates);
+        renderPaymentsTable();
+        closeMpModal();
+        showToast("Pagamento confirmado!");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao confirmar pagamento.");
+      } finally {
+        $("btnConfirmMp").disabled = false;
+      }
+    });
+
+    // CREATE / EDIT SINGLE PAYMENT MODAL
+    $("btnNewPayment").addEventListener("click", () => openPayModal(null));
+
+    function openPayModal(payId) {
+      editingPayId = payId;
+      const isNew = !payId;
+      const holEl = $("payHolidayNote");
+      holEl.classList.add("hidden");
+
+      if (isNew) {
+        $("payModalTitle").textContent = "Nova Cobrança Avulsa";
+        $("payModalSub").textContent = "Use para aulas avulsas, reposições extras ou ajustes manuais.";
+        $("payStudentSelectWrap").classList.remove("hidden");
+        $("payStudentSelect").innerHTML = profiles.map((p) => `<option value="${esc(p.uid)}">${esc(studentName(p.uid))} (${esc(p.email)})</option>`).join("");
+        const comp = $("pmMonth").value || currentMonthStr();
+        const firstUid = profiles[0]?.uid;
+        const bp = billingMap[firstUid] || {};
+        $("payCompetence").value = comp;
+        $("payDueDate").value = calcDueDate(comp, bp);
+        $("payDescription").value = `Mensalidade ${formatCompetence(comp)}`;
+        $("payClassCount").value = 4;
+        $("payDuration").value = bp.durationMinutes || 60;
+        $("payAmount").value = "";
+        $("payStatus").value = "pending";
+        $("payPayerName").value = bp.payerName || "";
+        $("payPaidAt").value = todayISO();
+        $("payMethod").value = bp.preferredMethod || "PIX";
+        $("payReceiptNote").value = "";
+        $("payHideStudent").checked = Boolean(bp.hideFromStudent);
+        $("btnDeletePay").classList.add("hidden");
+      } else {
+        const x = payments.find((p) => p.id === payId);
+        if (!x) return;
+        $("payModalTitle").textContent = `Editar — ${studentName(x.uid)}`;
+        $("payModalSub").textContent = `ID: ${x.id}`;
+        $("payStudentSelectWrap").classList.add("hidden");
+        $("payCompetence").value = x.competence || currentMonthStr();
+        $("payDueDate").value = x.dueDate || todayISO();
+        $("payDescription").value = x.description || "";
+        $("payClassCount").value = x.classCount ?? 0;
+        $("payDuration").value = x.durationMinutes || 60;
+        $("payAmount").value = Number(x.amount || 0).toFixed(2);
+        $("payStatus").value = x.status || "pending";
+        $("payPayerName").value = x.payerName || "";
+        $("payPaidAt").value = x.paidAt || todayISO();
+        $("payMethod").value = x.paymentMethod || "PIX";
+        $("payReceiptNote").value = x.receiptNote || "";
+        $("payHideStudent").checked = Boolean(x.hideFromStudent);
+        $("btnDeletePay").classList.remove("hidden");
+        if (Array.isArray(x.holidayConflicts) && x.holidayConflicts.length) {
+          holEl.textContent = `Aulas previstas em feriado: ${x.holidayConflicts.map((h) => `${formatDateBR(h.date)} (${h.name})`).join(", ")}.`;
+          holEl.classList.remove("hidden");
+        }
+      }
+      togglePayPaidFields();
+      $("payModal").classList.remove("hidden");
+    }
+
+    $("payStudentSelect").addEventListener("change", () => {
+      const uid = $("payStudentSelect").value;
+      const bp = billingMap[uid] || {};
+      $("payDuration").value = bp.durationMinutes || 60;
+      $("payPayerName").value = bp.payerName || "";
+      $("payHideStudent").checked = Boolean(bp.hideFromStudent);
+      $("payMethod").value = bp.preferredMethod || "PIX";
+      $("payDueDate").value = calcDueDate($("payCompetence").value || currentMonthStr(), bp);
+    });
+
+    function closePayModal() { $("payModal").classList.add("hidden"); }
+    $("btnClosePay").addEventListener("click", closePayModal);
+    $("btnCancelPay").addEventListener("click", closePayModal);
+
+    $("payForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("btnSavePay").disabled = true;
+      const isNew = !editingPayId;
+      const existing = isNew ? null : payments.find((p) => p.id === editingPayId);
+      const uid = isNew ? $("payStudentSelect").value : existing.uid;
+      const comp = $("payCompetence").value;
+      const st = $("payStatus").value;
+      const docId = isNew
+        ? (payments.some((p) => p.id === `${uid}_${comp}`) ? `${uid}_${comp}_extra_${Date.now()}` : `${uid}_${comp}`)
+        : editingPayId;
+
+      const payload = {
+        uid,
+        competence: comp,
+        description: $("payDescription").value.trim(),
+        classCount: Math.max(0, parseInt($("payClassCount").value, 10) || 0),
+        durationMinutes: Math.max(15, parseInt($("payDuration").value, 10) || 60),
+        amount: Number($("payAmount").value) || 0,
+        dueDate: $("payDueDate").value,
+        status: st,
+        paidAt: st === "paid" ? ($("payPaidAt").value || todayISO()) : "",
+        paymentMethod: st === "paid" ? $("payMethod").value : "",
+        receiptNote: st === "paid" ? $("payReceiptNote").value.trim() : "",
+        payerName: $("payPayerName").value.trim(),
+        hideFromStudent: $("payHideStudent").checked,
+        updatedAt: serverTimestamp()
+      };
+      if (isNew) {
+        payload.classDates = [];
+        payload.holidayConflicts = [];
+        payload.createdAt = serverTimestamp();
+      }
+      try {
+        await setDoc(doc(db, "payments", docId), payload, { merge: true });
+        if (isNew) payments.push({ id: docId, ...payload });
+        else Object.assign(existing, payload);
+        renderPaymentsTable();
+        closePayModal();
+        showToast("Cobrança salva!");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao salvar cobrança.");
+      } finally {
+        $("btnSavePay").disabled = false;
+      }
+    });
+
+    $("btnDeletePay").addEventListener("click", async () => {
+      if (!editingPayId) return;
+      if (!confirm("Excluir definitivamente esta cobrança?")) return;
+      try {
+        await deleteDoc(doc(db, "payments", editingPayId));
+        payments = payments.filter((p) => p.id !== editingPayId);
+        renderPaymentsTable();
+        closePayModal();
+        showToast("Cobrança excluída.");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao excluir cobrança.");
+      }
+    });
+
+    // CSV EXPORT
+    $("btnExportCsv").addEventListener("click", () => {
+      const comp = $("pmMonth").value || currentMonthStr();
+      const rows = payments
+        .filter((x) => x.competence === comp)
+        .sort((a, b) => studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR"));
+      const headers = ["Competência", "Aluno", "Pagador", "Aulas", "Duração (min)", "Valor (R$)", "Vencimento", "Status", "Data Pagamento", "Método", "Observação PIX", "Oculto Aluno"];
+      const body = rows.map((x) => {
+        const st = effectivePaymentStatus(x);
+        const stTxt = st === "paid" ? "Pago" : st === "overdue" ? "Em atraso" : st === "cancelled" ? "Isento/Cancelado" : "Em aberto";
+        return [
+          x.competence, studentName(x.uid), x.payerName || "", x.classCount ?? "", x.durationMinutes ?? "",
+          Number(x.amount || 0).toFixed(2).replace(".", ","), formatDateBR(x.dueDate), stTxt,
+          x.paidAt ? formatDateBR(x.paidAt) : "", x.paymentMethod || "", x.receiptNote || "", x.hideFromStudent ? "Sim" : "Não"
+        ].map(csvCell).join(";");
+      });
+      const csv = "\uFEFF" + [headers.map(csvCell).join(";"), ...body].join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `financeiro-lk-${comp}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Auth
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginError").classList.add("hidden");
+      try {
+        await signInWithEmailAndPassword(auth, $("loginEmail").value.trim(), $("loginPassword").value);
+      } catch {
+        $("loginError").textContent = "Credenciais inválidas.";
+        $("loginError").classList.remove("hidden");
+      }
+    });
+    $("btnLogout").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, async (user) => {
+      $("btnLogout").classList.toggle("hidden", !user);
+      if (!user) {
+        setOnlyView("viewLogin");
+        return;
+      }
+      if ((user.email || "").toLowerCase() !== TEACHER_EMAIL) {
+        alert("Acesso restrito ao professor.");
+        window.location.href = "./portal.html";
+        return;
+      }
+      setOnlyView("viewApp");
+      await loadAll();
+    });
+  </script>
+</body>
+</html>
