@@ -1314,6 +1314,7 @@
       renderRequests();
       renderLogs();
       renderSettings();
+      maybeAutoSync();
     }
 
     function renderStats() {
@@ -1891,11 +1892,50 @@
       return true;
     }
 
-    async function runSync() {
+    const AUTO_SYNC_INTERVAL_MS = 30 * 60 * 1000; // 30 minutos
+    let isSyncing = false;
+    let autoSyncChecked = false;
+
+    function toMillisSafe(ts) {
+      if (!ts) return NaN;
+      const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+      return d.getTime();
+    }
+
+    function isSyncStale() {
+      const now = Date.now();
+      const pubTime = toMillisSafe(calendarSnap.updatedAt);
+      if (!Number.isFinite(pubTime) || (now - pubTime) >= AUTO_SYNC_INTERVAL_MS) return true;
+      if (!missingPrivateRules) {
+        const privTime = toMillisSafe(calendarPrivate.updatedAt);
+        if (!Number.isFinite(privTime) || (now - privTime) >= AUTO_SYNC_INTERVAL_MS) return true;
+      }
+      return false;
+    }
+
+    function maybeAutoSync() {
+      if (autoSyncChecked) return;
+      autoSyncChecked = true;
+      if (!auth.currentUser || !isSyncStale()) return;
+
+      let url = ($("cfgScriptUrl").value || localStorage.getItem(LS_SCRIPT_KEY) || "").trim();
+      if (!url) return;
+      url = url.replace(/\/macros\/u\/\d+\/s\//, "/macros/s/");
+      if (!url.includes("/exec")) return;
+
+      runSync({ auto: true });
+    }
+
+    async function runSync(options = {}) {
+      const isAuto = Boolean(options && options.auto);
+      if (isSyncing) return;
+
       const hint = $("syncHint");
-      hint.classList.add("hidden");
+      if (!isAuto) hint.classList.add("hidden");
+
       let url = ($("cfgScriptUrl").value || localStorage.getItem(LS_SCRIPT_KEY) || "").trim();
       if (!url) {
+        if (isAuto) return;
         document.querySelector('[data-tab="tabSettings"]').click();
         hint.className = "alert alert-warn";
         hint.textContent = "Cole a URL /exec do Apps Script acima e salve antes de sincronizar.";
@@ -1904,6 +1944,7 @@
       }
       url = url.replace(/\/macros\/u\/\d+\/s\//, "/macros/s/");
       if (!url.includes("/exec")) {
+        if (isAuto) return;
         document.querySelector('[data-tab="tabSettings"]').click();
         hint.className = "alert alert-warn";
         hint.textContent = "Use o link original terminado em /exec (não o endereço echo?...).";
@@ -1911,8 +1952,14 @@
         return;
       }
 
-      $("btnQuickSync").disabled = true;
-      $("btnSyncFromTab").disabled = true;
+      isSyncing = true;
+      const quickBtn = $("btnQuickSync");
+      const tabBtn = $("btnSyncFromTab");
+      quickBtn.disabled = true;
+      tabBtn.disabled = true;
+      quickBtn.textContent = isAuto ? "Auto-sincronizando..." : "Sincronizando...";
+      tabBtn.textContent = "Sincronizando...";
+
       try {
         const idToken = await auth.currentUser.getIdToken();
         const res = await fetch(url, {
@@ -1942,7 +1989,11 @@
         renderWeeklyGrid();
         renderNextDays();
         if (privOk) {
-          showToast("Agenda sincronizada com nomes dos compromissos!");
+          showToast(isAuto
+            ? "Agenda sincronizada automaticamente!"
+            : "Agenda sincronizada com nomes dos compromissos!");
+        } else if (isAuto) {
+          showToast("Horários públicos atualizados. Faltou a regra calendarPrivate para salvar os nomes.");
         } else {
           hint.className = "alert alert-warn";
           hint.textContent = "Horários públicos sincronizados, mas faltou publicar a regra calendarPrivate no Firestore para salvar os nomes.";
@@ -1951,19 +2002,26 @@
         }
       } catch (err) {
         console.error(err);
-        document.querySelector('[data-tab="tabSettings"]').click();
-        hint.className = "alert alert-bad";
-        hint.textContent = `Não foi possível sincronizar os detalhes: ${err.message || err}. Confira se executou autorizarPermissoes e publicou uma Nova versão no Apps Script.`;
-        hint.classList.remove("hidden");
-        $("manualJsonDetails").open = true;
+        if (isAuto) {
+          showToast("Falha na sincronização automática. Clique em Sincronizar Agenda para ver detalhes.");
+        } else {
+          document.querySelector('[data-tab="tabSettings"]').click();
+          hint.className = "alert alert-bad";
+          hint.textContent = `Não foi possível sincronizar os detalhes: ${err.message || err}. Confira se executou autorizarPermissoes e publicou uma Nova versão no Apps Script.`;
+          hint.classList.remove("hidden");
+          $("manualJsonDetails").open = true;
+        }
       } finally {
-        $("btnQuickSync").disabled = false;
-        $("btnSyncFromTab").disabled = false;
+        isSyncing = false;
+        quickBtn.disabled = false;
+        tabBtn.disabled = false;
+        quickBtn.textContent = "Sincronizar Agenda";
+        tabBtn.textContent = "Sincronizar Agenda Agora";
       }
     }
 
-    $("btnQuickSync").addEventListener("click", runSync);
-    $("btnSyncFromTab").addEventListener("click", runSync);
+    $("btnQuickSync").addEventListener("click", () => runSync());
+    $("btnSyncFromTab").addEventListener("click", () => runSync());
     $("btnRefreshAll").addEventListener("click", loadAll);
 
     $("btnImportManualJson").addEventListener("click", async () => {
@@ -2004,6 +2062,7 @@
     onAuthStateChanged(auth, async (user) => {
       $("btnLogout").classList.toggle("hidden", !user);
       if (!user) {
+        autoSyncChecked = false;
         setOnlyView("viewLogin");
         return;
       }
