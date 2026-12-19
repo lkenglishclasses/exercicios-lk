@@ -166,12 +166,6 @@
     }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-sm { padding: 7px 14px; font-size: 0.83rem; }
-    .btn-danger-outline {
-      color: var(--bad-text);
-      border-color: #f3c2c2;
-      background: #fffafa;
-    }
-    .btn-danger-outline:hover { background: var(--bad-bg); }
 
     /* Pills / Badges */
     .badge {
@@ -496,6 +490,7 @@
       border-right: 1px solid var(--border);
       padding: 7px 6px;
       text-align: center;
+      vertical-align: middle;
     }
     table.avail-table th:last-child, table.avail-table td:last-child { border-right: none; }
     table.avail-table tr:last-child td { border-bottom: none; }
@@ -511,11 +506,32 @@
       color: var(--muted);
       width: 72px;
     }
+    table.avail-table td.slot-busy {
+      background: #eceff4;
+      color: var(--muted);
+    }
+    table.avail-table td.slot-mine {
+      background: #e8f1ff;
+    }
+    .busy-tag {
+      display: block;
+      font-size: 0.61rem;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1;
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
     table.avail-table input[type="checkbox"] {
       width: 17px;
       height: 17px;
       accent-color: var(--primary);
       cursor: pointer;
+    }
+    table.avail-table input[type="checkbox"]:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
     }
 
     /* Onboarding container */
@@ -665,7 +681,7 @@
     .muted-note {
       font-size: 0.82rem;
       color: var(--muted);
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .slot-chip {
       display: inline-block;
@@ -896,6 +912,7 @@
         <div class="field">
           <label class="fl">Disponibilidade. Caso os dias e horários tenham sido previamente acordados, marque-os.</label>
           <div id="obAvailContainer" class="avail-scroll"></div>
+          <div id="obAvailLegend" class="muted-note"></div>
         </div>
 
         <div class="actions-row">
@@ -909,8 +926,9 @@
   <!-- Student Portal -->
   <main id="viewStudent" class="shell hidden">
     <aside class="sidebar">
-      <button class="nav-btn active" data-snav="dashboard" type="button">📊 Painel de controle</button>
-      <button class="nav-btn" data-snav="account" type="button">👤 Conta</button>
+      <button class="nav-btn active" data-snav="dashboard" type="button">📊 Painel de Controle</button>
+      <button class="nav-btn" data-snav="account" type="button">👤 Minha Conta</button>
+      <a id="sideFinanceLink" class="nav-btn hidden" href="./financeiro.html">💰 Financeiro</a>
       <div class="nav-divider"></div>
       <a id="sideExercisesLink" class="nav-btn" href="./index.html">📘 Exercícios / Homework</a>
       <a id="sideLevelingLink" class="nav-btn" href="./nivelamento.html">📝 Leveling Test</a>
@@ -929,7 +947,7 @@
         <h2>Cadastro recebido!</h2>
         <p class="card-sub">Seu cadastro está em análise pelo professor. Assim que aprovado, o <strong>Placement Test</strong> será liberado aqui para definir seu nível — e, após a correção, as unidades de exercícios e a biblioteca de materiais serão ativadas.</p>
         <div class="alert alert-info" style="margin-bottom:0;">
-          Se você cadastrou seu e-mail agora, confira sua caixa de entrada (e o Spam) para confirmar seu endereço. Você já pode consultar seus dados e o comprovante das condições aceitas em <strong>Conta</strong>.
+          Se você cadastrou seu e-mail agora, confira sua caixa de entrada (e o Spam) para confirmar seu endereço. Você já pode consultar seus dados e o comprovante das condições aceitas em <strong>Minha Conta</strong>.
         </div>
       </div>
 
@@ -953,20 +971,7 @@
 
       <!-- Student Dashboard -->
       <div id="sSectionDashboard">
-        <div class="grid-stats">
-          <div class="card" style="margin-bottom:0;">
-            <div class="stat-label">Status da matrícula</div>
-            <div id="sdStatus" class="stat-value" style="font-size:1.1rem;">—</div>
-          </div>
-          <div class="card" style="margin-bottom:0;">
-            <div class="stat-label">Aulas por semana</div>
-            <div id="sdClasses" class="stat-value">—</div>
-          </div>
-          <div class="card" style="margin-bottom:0;">
-            <div class="stat-label">Plano selecionado</div>
-            <div id="sdPlan" class="stat-value">—</div>
-          </div>
-        </div>
+        <div id="sdFinanceBanner" class="hidden"></div>
 
         <div class="card">
           <h2 id="sdWelcome">Bem-vindo(a)!</h2>
@@ -1010,6 +1015,21 @@
 
       <!-- Student Account -->
       <div id="sSectionAccount" class="hidden">
+        <div class="grid-stats">
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">Status da matrícula</div>
+            <div id="sdStatus" class="stat-value" style="font-size:1.1rem;">—</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">Aulas por semana</div>
+            <div id="sdClasses" class="stat-value">—</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">Plano selecionado</div>
+            <div id="sdPlan" class="stat-value">—</div>
+          </div>
+        </div>
+
         <div class="pill-tabs">
           <button class="pill-tab active" data-stab="profile" type="button">Perfil</button>
           <button class="pill-tab" data-stab="schedule" type="button">Plano & Agenda</button>
@@ -1126,6 +1146,7 @@
             <div class="field">
               <label class="fl">Disponibilidade (Segunda a Sábado, 08:00 às 21:00)</label>
               <div id="sfAvailContainer" class="avail-scroll"></div>
+              <div id="sfAvailLegend" class="muted-note"></div>
             </div>
             <button id="btnSaveSchedule" class="btn btn-primary" type="submit">Salvar agenda e plano</button>
           </form>
@@ -1157,6 +1178,7 @@
       <a class="nav-btn" href="./nivelamento-professor.html">📝 Leveling Tests</a>
       <a class="nav-btn" href="./alunos.html">🗂️ Cadastro / CSV</a>
       <a class="nav-btn" href="./materiais-professor.html">📚 Gerenciar Materiais</a>
+      <a class="nav-btn" href="./financeiro-professor.html">💰 Financeiro</a>
     </aside>
 
     <section>
@@ -1292,6 +1314,8 @@
       updateDoc,
       collection,
       getDocs,
+      query,
+      where,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -1369,6 +1393,9 @@
     let currentUser = null;
     let currentProfile = null;
     let currentCefrLevel = "";
+    let isFinanceHidden = false;
+    let openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
+    let calendarSnap = { updatedAt: "", recurringBusy: {} };
     let allStudents = [];
     let selectedStudentUid = null;
     let isSelfSignup = false;
@@ -1391,6 +1418,11 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     function formatDateBR(isoDate) {
@@ -1440,21 +1472,43 @@
       ).join("");
     }
 
-    function renderAvailGrid(containerId, prefix, selectedMap = {}) {
+    function renderAvailGrid(containerId, prefix, selectedMap = {}, options = {}) {
+      const busyMap = options.busyMap || {};
+      const allowKeepSelected = Boolean(options.allowKeepSelected);
       const headerCols = DAYS.map((d) => `<th>${d.label}</th>`).join("");
       const rows = HOURS.map((h) => {
         const tds = DAYS.map((d) => {
-          const checked = Array.isArray(selectedMap?.[d.key]) && selectedMap[d.key].includes(h) ? "checked" : "";
-          return `<td><input type="checkbox" data-avail="${prefix}" data-day="${d.key}" data-hour="${h}" ${checked} aria-label="${d.label} ${h}" /></td>`;
+          const isSelected = Array.isArray(selectedMap?.[d.key]) && selectedMap[d.key].includes(h);
+          const isBusy = Array.isArray(busyMap?.[d.key]) && busyMap[d.key].includes(h);
+          if (isBusy && !(allowKeepSelected && isSelected)) {
+            return `<td class="slot-busy" title="Horário já reservado na agenda do professor"><input type="checkbox" disabled aria-label="${d.label} ${h} (ocupado)" /><span class="busy-tag">Ocupado</span></td>`;
+          }
+          const cellCls = isBusy && isSelected ? ` class="slot-mine" title="Seu horário atual"` : "";
+          const checked = isSelected ? "checked" : "";
+          return `<td${cellCls}><input type="checkbox" data-avail="${prefix}" data-day="${d.key}" data-hour="${h}" ${checked} aria-label="${d.label} ${h}" /></td>`;
         }).join("");
         return `<tr><td class="hour-col">${h}</td>${tds}</tr>`;
       }).join("");
       $(containerId).innerHTML = `<table class="avail-table"><thead><tr><th>Hora</th>${headerCols}</tr></thead><tbody>${rows}</tbody></table>`;
     }
 
+    function updateAvailLegend(legendId, isSignedInContext) {
+      const el = $(legendId);
+      if (!el) return;
+      if (!isSignedInContext) {
+        el.textContent = "Após o login e aprovação, os horários já reservados na agenda do professor aparecerão marcados como Ocupado.";
+        return;
+      }
+      if (calendarSnap?.updatedAt) {
+        el.textContent = `Horários em cinza ("Ocupado") já estão reservados na agenda do professor (atualizado em ${formatTimestampBR(calendarSnap.updatedAt)}). Seu horário atual permanece liberado em azul.`;
+      } else {
+        el.textContent = "A disponibilidade exata será confirmada pelo professor antes do início das aulas.";
+      }
+    }
+
     function collectAvail(prefix) {
       const map = {};
-      document.querySelectorAll(`input[data-avail="${prefix}"]:checked`).forEach((cb) => {
+      document.querySelectorAll(`input[data-avail="${prefix}"]:checked:not(:disabled)`).forEach((cb) => {
         const d = cb.dataset.day;
         if (!map[d]) map[d] = [];
         map[d].push(cb.dataset.hour);
@@ -1503,10 +1557,68 @@
       return ((first?.[0] || "") + (last?.[0] || "")).toUpperCase() || "LK";
     }
 
+    async function loadCalendarSnapshot() {
+      try {
+        const snap = await getDoc(doc(db, "calendarPublic", "snapshot"));
+        calendarSnap = snap.exists()
+          ? { updatedAt: "", recurringBusy: {}, ...snap.data() }
+          : { updatedAt: "", recurringBusy: {} };
+      } catch {
+        calendarSnap = { updatedAt: "", recurringBusy: {} };
+      }
+    }
+
+    async function loadFinanceStatus(uid, status) {
+      isFinanceHidden = false;
+      openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
+      if (status !== "active" && status !== "paused") return;
+
+      try {
+        const bpSnap = await getDoc(doc(db, "billingProfiles", uid));
+        if (bpSnap.exists() && bpSnap.data()?.hideFromStudent === true) {
+          isFinanceHidden = true;
+          return;
+        }
+      } catch (err) {
+        if (err?.code === "permission-denied") {
+          isFinanceHidden = true;
+          return;
+        }
+        return;
+      }
+
+      try {
+        const paySnap = await getDocs(query(
+          collection(db, "payments"),
+          where("uid", "==", uid),
+          where("hideFromStudent", "==", false)
+        ));
+        const today = todayISO();
+        let overdue = 0;
+        let pending = 0;
+        const openDates = [];
+        paySnap.forEach((d) => {
+          const p = d.data();
+          if (p.status === "paid" || p.status === "cancelled") return;
+          if (p.dueDate && p.dueDate < today) overdue++;
+          else pending++;
+          if (p.dueDate) openDates.push(p.dueDate);
+        });
+        openDates.sort();
+        openPaymentsSummary = { overdue, pending, nextDue: openDates[0] || "" };
+      } catch {
+        openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
+      }
+    }
+
     function openOnboarding(selfSignup) {
       isSelfSignup = selfSignup;
       $("onboardForm").reset();
-      renderAvailGrid("obAvailContainer", "ob");
+      renderAvailGrid("obAvailContainer", "ob", {}, {
+        busyMap: selfSignup ? {} : (calendarSnap?.recurringBusy || {}),
+        allowKeepSelected: false
+      });
+      updateAvailLegend("obAvailLegend", !selfSignup);
       $("chkAcceptTerms").checked = false;
       $("step1Error").classList.add("hidden");
       $("step2Error").classList.add("hidden");
@@ -1559,6 +1671,9 @@
       if (!user) {
         currentProfile = null;
         currentCefrLevel = "";
+        isFinanceHidden = false;
+        openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
+        calendarSnap = { updatedAt: "", recurringBusy: {} };
         setLinkDisabled($("topExercisesLink"), false);
         setOnlyView("viewLogin");
         return;
@@ -1576,10 +1691,12 @@
 
       try {
         const snap = await getDoc(doc(db, "profiles", user.uid));
+        await loadCalendarSnapshot();
         if (!snap.exists()) {
           openOnboarding(false);
         } else {
           currentProfile = snap.data();
+          const st = currentProfile.accountStatus || "active";
           try {
             const accSnap = await getDoc(doc(db, "studentAccess", user.uid));
             const lvl = accSnap.exists() ? (accSnap.data().cefrLevel || "") : "";
@@ -1587,8 +1704,14 @@
           } catch {
             currentCefrLevel = "";
           }
+          await loadFinanceStatus(user.uid, st);
           renderStudentPortal();
           setOnlyView("viewStudent");
+
+          const navParam = new URLSearchParams(window.location.search).get("nav");
+          if (navParam === "account" && st !== "inactive") {
+            switchStudentNav("account");
+          }
         }
       } catch (err) {
         console.error(err);
@@ -1707,7 +1830,6 @@
           const cred = await createUserWithEmailAndPassword(auth, typedEmail, $("obPassword").value);
           userToSave = cred.user;
           currentUser = cred.user;
-          // Se falhar apenas ao gravar no Firestore, o próximo clique tenta salvar sem recriar o login
           isSelfSignup = false;
           $("obEmail").disabled = true;
           $("obEmail").value = cred.user.email || typedEmail;
@@ -1755,6 +1877,9 @@
         const refreshed = await getDoc(doc(db, "profiles", userToSave.uid));
         currentProfile = refreshed.data();
         currentCefrLevel = "";
+        isFinanceHidden = false;
+        openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
+        await loadCalendarSnapshot();
         $("topUserEmail").textContent = userToSave.email || "";
         $("topUserEmail").classList.remove("hidden");
         $("btnLogout").classList.remove("hidden");
@@ -1793,6 +1918,7 @@
 
       const disableStudy = isInactive || isPending || isPlacement || isPausedBlocked;
       const disableLeveling = isInactive || isPending;
+      const disableFinance = isInactive || isPending || isPlacement;
 
       const banner = $("studentStatusBanner");
       if (st === "paused") {
@@ -1803,6 +1929,19 @@
         banner.innerHTML = `<strong>Matrícula congelada / pausada.</strong>${extra} (Lembrete: ausências superiores a 30 dias liberam o horário fixo da agenda.)`;
       } else {
         banner.className = "hidden";
+      }
+
+      // Discrete payment banner on dashboard (never shown for minors / hidden)
+      const finBanner = $("sdFinanceBanner");
+      if (!isFinanceHidden && (st === "active" || st === "paused") && openPaymentsSummary.overdue > 0) {
+        finBanner.className = "alert alert-bad";
+        finBanner.innerHTML = `<strong>Você possui ${openPaymentsSummary.overdue} mensalidade(s) em atraso.</strong> <a href="./financeiro.html" style="color:var(--bad-text); font-weight:700; text-decoration:underline;">Acessar Financeiro →</a>`;
+      } else if (!isFinanceHidden && (st === "active" || st === "paused") && openPaymentsSummary.pending > 0) {
+        const dueTxt = openPaymentsSummary.nextDue ? ` (vencimento ${formatDateBR(openPaymentsSummary.nextDue)})` : "";
+        finBanner.className = "alert alert-info";
+        finBanner.innerHTML = `<strong>Mensalidade em aberto${dueTxt}.</strong> <a href="./financeiro.html" style="color:var(--primary); font-weight:700; text-decoration:underline;">Ver fatura e PIX →</a>`;
+      } else {
+        finBanner.className = "hidden";
       }
 
       $("studentInactiveBox").classList.toggle("hidden", !isInactive);
@@ -1817,6 +1956,15 @@
       });
       if (isInactive) {
         $("studentInactiveDetails").textContent = p.statusNote ? `Observação: ${p.statusNote}` : "";
+      }
+
+      // Financeiro link: completely hidden for minors (hideFromStudent: true)
+      const finLink = $("sideFinanceLink");
+      if (isFinanceHidden) {
+        finLink.classList.add("hidden");
+      } else {
+        finLink.classList.remove("hidden");
+        setLinkDisabled(finLink, disableFinance);
       }
 
       setLinkDisabled($("topExercisesLink"), disableStudy);
@@ -1837,7 +1985,7 @@
         }
       }
 
-      // Dashboard cards
+      // Dashboard & Account summary cards
       $("sdStatus").innerHTML = `<span class="badge ${meta.cls}">${meta.label}</span>`;
       $("sdClasses").textContent = p.classesPerWeek ? `${p.classesPerWeek}x / sem.` : "—";
       $("sdPlan").textContent = p.paymentPlan || "—";
@@ -1867,10 +2015,14 @@
       $("pfState").value = p.address?.state || "";
       $("pfZip").value = p.address?.zip || "";
 
-      // Schedule tab
+      // Schedule tab (with busy slots from Google Calendar snapshot)
       $("sfClassesPerWeek").value = p.classesPerWeek || "";
       setRadioValue("sfPlan", p.paymentPlan || "");
-      renderAvailGrid("sfAvailContainer", "sf", p.availability || {});
+      renderAvailGrid("sfAvailContainer", "sf", p.availability || {}, {
+        busyMap: calendarSnap?.recurringBusy || {},
+        allowKeepSelected: true
+      });
+      updateAvailLegend("sfAvailLegend", true);
 
       // Terms tab
       const acceptedText = p.termsAccepted?.acceptedAt ? formatTimestampBR(p.termsAccepted.acceptedAt) : "Registrado";
