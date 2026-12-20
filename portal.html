@@ -1970,6 +1970,7 @@
       // Financeiro link: completely hidden for minors (hideFromStudent: true)
       const finLink = $("sideFinanceLink");
       if (isFinanceHidden) {
+        etLinkDisabled($("sideAgendaLink"), disableFinance);
         finLink.classList.add("hidden");
       } else {
         finLink.classList.remove("hidden");
