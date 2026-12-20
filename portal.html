@@ -1988,7 +1988,7 @@
       const stuVipBadge = isCurrentStudentVip
      ? ` <span class="badge badge-vip" style="margin-left:8px; vertical-align:middle;">★VIP</span>`
      : "";
-   $("sdWelcome").innerHTML = `Olá, ${escapeHtml(p.firstName || "aluno(a)")}!${stuVipBadge}`;
+   $("sdWelcome").innerHTML = `Olá, ${escapeHtml(p.firstName || "aluno(a)")} ${stuVipBadge}!`;
    $("sdAvailSummary").innerHTML = formatAvailHtml(p.availability);
 
    // Profile tab
