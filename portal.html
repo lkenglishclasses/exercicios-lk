@@ -1402,6 +1402,7 @@
     let currentProfile = null;
     let currentCefrLevel = "";
     let isFinanceHidden = false;
+    let isCurrentStudentVip = false;
     let openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
     let calendarSnap = { updatedAt: "", recurringBusy: {} };
     let allStudents = [];
@@ -1578,44 +1579,28 @@
     }
 
     async function loadFinanceStatus(uid, status) {
-      isFinanceHidden = false;
-      openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
-      if (status !== "active" && status !== "paused") return;
+   isFinanceHidden = false;
+   isCurrentStudentVip = false;
+   openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
+   if (status !== "active" && status !== "paused") return;
 
-      try {
-        const bpSnap = await getDoc(doc(db, "billingProfiles", uid));
-        if (bpSnap.exists() && bpSnap.data()?.hideFromStudent === true) {
-          isFinanceHidden = true;
-          return;
-        }
-      } catch (err) {
-        if (err?.code === "permission-denied") {
-          isFinanceHidden = true;
-          return;
-        }
-        return;
-      }
-
-      try {
-        const paySnap = await getDocs(query(
-          collection(db, "payments"),
-          where("uid", "==", uid),
-          where("hideFromStudent", "==", false)
-        ));
-        const today = todayISO();
-        let overdue = 0;
-        let pending = 0;
-        const openDates = [];
-        paySnap.forEach((d) => {
-          const p = d.data();
-          if (p.status === "paid" || p.status === "cancelled") return;
-          if (p.dueDate && p.dueDate < today) overdue++;
-          else pending++;
-          if (p.dueDate) openDates.push(p.dueDate);
-        });
-        openDates.sort();
-        openPaymentsSummary = { overdue, pending, nextDue: openDates[0] || "" };
-      } catch {
+   try {
+     const bpSnap = await getDoc(doc(db, "billingProfiles", uid));
+     if (bpSnap.exists()) {
+       const bpData = bpSnap.data() || {};
+       if (bpData.isVip === true) isCurrentStudentVip = true;
+       if (bpData.hideFromStudent === true) {
+         isFinanceHidden = true;
+         return;
+       }
+     }
+   } catch (err) {
+     if (err?.code === "permission-denied") {
+       isFinanceHidden = true;
+       return;
+     }
+     return;
+   } {
         openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
       }
     }
@@ -1681,6 +1666,7 @@
         currentProfile = null;
         currentCefrLevel = "";
         isFinanceHidden = false;
+        isCurrentStudentVip = false;
         openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
         calendarSnap = { updatedAt: "", recurringBusy: {} };
         setLinkDisabled($("topExercisesLink"), false);
@@ -1999,12 +1985,15 @@
       $("sdStatus").innerHTML = `<span class="badge ${meta.cls}">${meta.label}</span>`;
       $("sdClasses").textContent = p.classesPerWeek ? `${p.classesPerWeek}x / sem.` : "—";
       $("sdPlan").textContent = p.paymentPlan || "—";
-      $("sdWelcome").textContent = `Olá, ${p.firstName || "aluno(a)"}!`;
-      $("sdAvailSummary").innerHTML = formatAvailHtml(p.availability);
+      const stuVipBadge = isCurrentStudentVip
+     ? ` <span class="badge badge-vip" style="margin-left:8px; vertical-align:middle;">★VIP</span>`
+     : "";
+   $("sdWelcome").innerHTML = `Olá, ${escapeHtml(p.firstName || "aluno(a)")}!${stuVipBadge}`;
+   $("sdAvailSummary").innerHTML = formatAvailHtml(p.availability);
 
-      // Profile tab
-      $("spAvatar").textContent = initials(p.firstName, p.lastName);
-      $("spFullName").textContent = `${p.firstName || ""} ${p.lastName || ""}`.trim();
+   // Profile tab
+   $("spAvatar").textContent = initials(p.firstName, p.lastName);
+   $("spFullName").innerHTML = `${escapeHtml(`${p.firstName || ""} ${p.lastName || ""}`.trim())}${stuVipBadge}`;
       $("spEmail").textContent = currentUser.email || p.email || "";
       const eb = $("spEmailBadge");
       if (currentUser.emailVerified) {
