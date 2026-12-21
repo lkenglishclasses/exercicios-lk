@@ -13476,7 +13476,8 @@
       const name = document.getElementById("studentName").value.trim() || "Student";
       const resultBox = document.getElementById("resultBox");
 
-      document.getElementById("resultStudent").innerHTML = `<strong>${name}</strong> — ${currentUnit.number} Result`;
+      const safeName = name.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      document.getElementById("resultStudent").innerHTML = `<strong>${safeName}</strong> — ${currentUnit.number} Result`;
       document.getElementById("resultScore").textContent = `${score} / ${total} (${pct}%)`;
 
       let msg = "Keep practicing! Review the explanations above and try again.";
@@ -13683,6 +13684,37 @@ renderHome();
   }
   .lk-card-hint { font-size: 12px; color: #64748b; margin-top: 6px; text-align: center; }
   .unit-card button:disabled { background: #94a3b8 !important; cursor: not-allowed !important; }
+
+  #lk-mastered-banner {
+    margin: 14px 0 18px; padding: 16px 20px; border-radius: 10px;
+    background: #ecfdf5; border: 2px solid #10b981; color: #065f46;
+    font-family: system-ui, -apple-system, sans-serif; display: none;
+    font-size: 14px; line-height: 1.5;
+  }
+  #lk-mastered-banner h3 { margin: 0 0 6px; font-size: 17px; color: #065f46; }
+  #lk-mastered-banner p { margin: 0 0 12px; }
+  .lk-btn-back-highlight {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #142c5c !important; color: #ffffff !important;
+    border: 2px solid #142c5c !important; border-radius: 8px;
+    padding: 10px 18px; font-size: 14px; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+    box-shadow: 0 4px 12px rgba(20, 44, 92, 0.22);
+    transition: background 0.15s, transform 0.12s;
+  }
+  .lk-btn-back-highlight:hover { background: #1c3d7d !important; transform: translateY(-1px); }
+  #quizForm .actions button:disabled {
+    background: #cbd5e1 !important; color: #64748b !important;
+    border: 1px solid #cbd5e1 !important; cursor: not-allowed !important;
+    opacity: 0.78;
+  }
+  .lk-signup-note {
+    margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+    background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
+    font-size: 12.5px; text-align: center; line-height: 1.45;
+  }
+  .lk-signup-note a { color: #1d4ed8; font-weight: 700; text-decoration: underline; }
+  #lk-attempt-notice .lk-notice-cta { margin-top: 12px; }
 </style>
 
 <div id="lk-topbar">
@@ -13698,16 +13730,18 @@ renderHome();
     <h2>LK English Classes</h2>
     <p class="lk-sub">Entre para fazer os exercícios e salvar suas notas</p>
     <div class="lk-tabs">
-      <button id="lk-tab-login" class="active">Entrar</button>
-      <button id="lk-tab-signup">Criar conta</button>
+      <button id="lk-tab-login" type="button" class="active">Entrar</button>
+      <button id="lk-tab-signup" type="button">Criar conta ↗</button>
     </div>
-    <input id="lk-name" class="lk-input" type="text" placeholder="Seu nome completo" style="display:none;">
-    <input id="lk-email" class="lk-input" type="email" placeholder="Seu e-mail">
-    <input id="lk-pass" class="lk-input" type="password" placeholder="Sua senha (mín. 6 caracteres)">
-    <button id="lk-btn-submit" class="lk-btn-primary">Entrar</button>
-    <button id="lk-btn-google" class="lk-btn-google">Entrar com Google</button>
+    <input id="lk-email" class="lk-input" type="email" placeholder="Seu e-mail" autocomplete="email">
+    <input id="lk-pass" class="lk-input" type="password" placeholder="Sua senha" autocomplete="current-password">
+    <button id="lk-btn-submit" type="button" class="lk-btn-primary">Entrar</button>
+    <button id="lk-btn-google" type="button" class="lk-btn-google">Entrar com Google</button>
     <span id="lk-btn-reset" class="lk-link">Esqueci minha senha</span>
     <div id="lk-auth-msg" class="lk-msg"></div>
+    <div class="lk-signup-note">
+      Ainda não tem conta? <a href="./portal.html">Cadastre-se pelo Portal LK</a> para preencher sua ficha e liberar seu acesso.
+    </div>
   </div>
 </div>
 
@@ -13751,8 +13785,7 @@ renderHome();
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-    createUserWithEmailAndPassword, updateProfile, signOut,
-    GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail
+    signOut, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import {
     getFirestore, collection, doc, addDoc, getDoc, setDoc, getDocs,
@@ -25238,7 +25271,6 @@ renderHome();
 
   document.body.prepend(document.getElementById("lk-topbar"));
 
-  let isSignup = false;
   let allScoresCache = [];
   let accessListCache = [];
   let myScoresCache = [];
@@ -25261,7 +25293,6 @@ renderHome();
   const elUserInfo = document.getElementById("lk-user-info");
   const elBtnTeacher = document.getElementById("lk-btn-teacher");
   const elMsg = document.getElementById("lk-auth-msg");
-  const elName = document.getElementById("lk-name");
   const elEmail = document.getElementById("lk-email");
   const elPass = document.getElementById("lk-pass");
   const elBtnSubmit = document.getElementById("lk-btn-submit");
@@ -25315,7 +25346,7 @@ renderHome();
 
   function isTeacherUser() {
     const u = auth.currentUser;
-    return Boolean(u && u.email === TEACHER_EMAIL);
+    return Boolean(u && String(u.email || "").toLowerCase() === TEACHER_EMAIL);
   }
 
   function getUnitStatus(unitId, scoresList = myScoresCache, unlocksList = myUnlocksCache, teacherBypass = isTeacherUser()) {
@@ -25331,11 +25362,14 @@ renderHome();
       return (s.createdMs || 0) > lastUnlockMs;
     });
 
-    const passedEver = allForUnit.some(s => s.percent >= PASS_PERCENT);
-    const passedCycle = sinceUnlock.some(s => s.percent >= PASS_PERCENT);
-    const failedCount = sinceUnlock.filter(s => s.percent < PASS_PERCENT).length;
+    const passedEver = allForUnit.some(s => Number(s.percent) >= PASS_PERCENT);
+    const passedCycle = sinceUnlock.some(s => Number(s.percent) >= PASS_PERCENT);
+    const mastered = allForUnit.some(s =>
+      Number(s.percent) >= 100 || (Number(s.total) > 0 && Number(s.score) >= Number(s.total))
+    );
+    const failedCount = sinceUnlock.filter(s => Number(s.percent) < PASS_PERCENT).length;
     const bestPercent = allForUnit.length
-      ? Math.max(...allForUnit.map(s => s.percent))
+      ? Math.max(...allForUnit.map(s => Number(s.percent) || 0))
       : null;
 
     const locked = !teacherBypass && !passedEver && failedCount >= MAX_ATTEMPTS;
@@ -25346,6 +25380,7 @@ renderHome();
       failedCount,
       passed: passedEver,
       passedCycle,
+      mastered,
       locked,
       bestPercent,
       remaining: Math.max(0, MAX_ATTEMPTS - failedCount)
@@ -25452,6 +25487,13 @@ renderHome();
       form.parentNode.insertBefore(versionBanner, form);
     }
 
+    let masteredBanner = document.getElementById("lk-mastered-banner");
+    if (!masteredBanner && form && form.parentNode) {
+      masteredBanner = document.createElement("div");
+      masteredBanner.id = "lk-mastered-banner";
+      form.parentNode.insertBefore(masteredBanner, form);
+    }
+
     let reviewBanner = document.getElementById("lk-review-banner");
     if (!reviewBanner && form && form.parentNode) {
       reviewBanner = document.createElement("div");
@@ -25466,7 +25508,7 @@ renderHome();
       resultBox.appendChild(notice);
     }
 
-    return { versionBanner, reviewBanner, notice };
+    return { versionBanner, masteredBanner, reviewBanner, notice };
   }
 
   function maskIncorrectAnswersIfNotPassed(unit) {
@@ -25482,17 +25524,38 @@ renderHome();
     });
   }
 
+  function getNextUnitMessage(unit) {
+    if (!unit) return "";
+    const num = getUnitNum(unit);
+    const nextUnit = findUnitByNum(num + 1);
+    if (!nextUnit) return "Você concluiu a última unidade disponível!";
+    const nextAllowed = (num + 1) <= Number(myAccess.maxUnitAllowed || 1);
+    return nextAllowed
+      ? `A próxima unidade (${nextUnit.number}) já está liberada na tela inicial.`
+      : `A próxima unidade (${nextUnit.number}) permanece travada até a liberação do professor.`;
+  }
+
   function applyUnitAttemptState(unitId, scrollBanner = false) {
     if (!unitId) return;
     const status = getUnitStatus(unitId);
     const { checkBtn, resetBtn } = getActionButtons();
     const form = document.getElementById("quizForm");
-    const { versionBanner, reviewBanner, notice } = ensureUnitElements();
+    const { versionBanner, masteredBanner, reviewBanner, notice } = ensureUnitElements();
     const unit = findUnitObj(unitId);
+    const teacher = isTeacherUser();
+    const studentMasteredLock = !teacher && status.mastered;
+    const formLocked = status.locked || studentMasteredLock;
+    const topBackBtn = document.querySelector("#view-quiz .back-bar .btn-back");
+
+    // Destaca o botão superior "Voltar" quando a unidade está concluída com 100%
+    if (topBackBtn) {
+      topBackBtn.classList.toggle("lk-btn-back-highlight", status.mastered);
+      topBackBtn.textContent = status.mastered ? "← Voltar aos exercícios" : "← Back to Units";
+    }
 
     // Banner de Versão B / Liberação
     if (versionBanner) {
-      if (!status.locked && activeVersionLabel !== "A") {
+      if (!status.locked && !status.mastered && activeVersionLabel !== "A") {
         versionBanner.className = pendingUnlockBanner ? "unlocked" : "";
         versionBanner.style.display = "block";
         versionBanner.textContent = pendingUnlockBanner
@@ -25504,18 +25567,46 @@ renderHome();
       }
     }
 
+    // Banner persistente de 100% no topo (visível mesmo após recarregar a página e reabrir a unidade)
+    if (masteredBanner) {
+      if (status.mastered) {
+        const nextMsg = getNextUnitMessage(unit);
+        masteredBanner.innerHTML = teacher
+          ? `<h3>[Modo Professor] Unidade com nota máxima (100%)</h3>
+             <p>Para alunos, os campos, <strong>Check Answers</strong> e <strong>Try Again</strong> ficam desativados permanentemente após atingir 100%. ${esc(nextMsg)}</p>
+             <button type="button" class="lk-btn-back-highlight" onclick="goHome()">← Voltar aos exercícios</button>`
+          : `<h3>Unidade concluída com 100%!</h3>
+             <p>Excelente trabalho! Você já atingiu a nota máxima e o botão <strong>Try Again</strong> foi desativado para esta unidade. ${esc(nextMsg)}</p>
+             <button type="button" class="lk-btn-back-highlight" onclick="goHome()">← Voltar aos exercícios</button>`;
+        masteredBanner.style.display = "block";
+        if (scrollBanner && studentMasteredLock) {
+          masteredBanner.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } else {
+        masteredBanner.style.display = "none";
+        masteredBanner.innerHTML = "";
+      }
+    }
+
     // Aviso no box de resultado
     if (notice) {
-      if (status.passed) {
+      if (status.mastered) {
+        const nextMsg = getNextUnitMessage(unit);
         notice.className = "pass";
         notice.style.display = "block";
-        notice.textContent = `Parabéns! Você atingiu a nota mínima (${PASS_PERCENT}%) e concluiu esta unidade.`;
+        notice.innerHTML = teacher
+          ? `<strong>[Modo Professor]</strong> Nota máxima (100%). Para alunos, <em>Try Again</em> fica desativado. ${esc(nextMsg)}<div class="lk-notice-cta"><button type="button" class="lk-btn-back-highlight" onclick="goHome()">← Voltar aos exercícios</button></div>`
+          : `<strong>Parabéns! Você atingiu 100%!</strong> O botão <em>Try Again</em> foi desativado para esta unidade. ${esc(nextMsg)}<div class="lk-notice-cta"><button type="button" class="lk-btn-back-highlight" onclick="goHome()">← Voltar aos exercícios</button></div>`;
+      } else if (status.passed) {
+        notice.className = "pass";
+        notice.style.display = "block";
+        notice.textContent = `Parabéns! Você atingiu a nota mínima (${PASS_PERCENT}%) e concluiu esta unidade. Se quiser buscar 100%, você pode clicar em Try Again.`;
       } else if (status.locked) {
         notice.className = "lock";
         notice.style.display = "block";
         notice.textContent = `Limite de ${MAX_ATTEMPTS} tentativas atingido nesta rodada. Estude o Guia de Revisão no topo e aguarde o professor liberar uma nova bateria de exercícios.`;
       } else if (status.failedCount > 0) {
-        if (isTeacherUser() && status.remaining === 0) {
+        if (teacher && status.remaining === 0) {
           notice.className = "warn";
           notice.style.display = "block";
           notice.textContent = `[Modo Professor] Um aluno seria bloqueado aqui (${status.failedCount}/${MAX_ATTEMPTS} abaixo de ${PASS_PERCENT}%) e direcionado à revisão.`;
@@ -25534,16 +25625,18 @@ renderHome();
     if (form) {
       form.querySelectorAll("input, textarea, select").forEach(el => {
         if (el.id === "studentName") return;
-        el.disabled = status.locked;
+        el.disabled = formLocked;
       });
     }
     if (checkBtn) {
-      checkBtn.disabled = status.locked;
+      checkBtn.disabled = formLocked;
       checkBtn.style.display = status.locked ? "none" : "";
+      checkBtn.title = studentMasteredLock ? "Unidade já concluída com 100%" : "";
     }
     if (resetBtn) {
-      resetBtn.disabled = status.locked;
+      resetBtn.disabled = formLocked;
       resetBtn.style.display = status.locked ? "none" : "";
+      resetBtn.title = studentMasteredLock ? "Desativado: você já atingiu 100% nesta unidade" : "";
     }
 
     // Exibe ou limpa o Guia de Revisão (sem revelar respostas prontas)
@@ -25613,6 +25706,13 @@ renderHome();
         hint.className = "lk-card-hint";
         hint.textContent = access.reason;
         btn.parentNode.appendChild(hint);
+      } else if (st.mastered) {
+        badge.textContent = "100% — Concluído";
+        badge.style.background = "#dcfce7";
+        badge.style.color = "#065f46";
+        btn.disabled = false;
+        btn.textContent = isTeacherUser() ? "Review (100%)" : "Ver Unidade (100%)";
+        card.style.opacity = "1";
       } else if (st.passed) {
         badge.textContent = `Aprovado (${st.bestPercent}%)`;
         badge.style.background = "#dcfce7";
@@ -25660,7 +25760,7 @@ renderHome();
   }
 
   async function ensureStudentAccessDoc(user) {
-    if (!user || user.email === TEACHER_EMAIL) return;
+    if (!user || String(user.email || "").toLowerCase() === TEACHER_EMAIL) return;
     try {
       const ref = doc(db, "studentAccess", user.uid);
       const snap = await getDoc(ref);
@@ -25724,7 +25824,7 @@ renderHome();
       (err) => console.error("Erro no listener de unlocks:", err)
     );
 
-    if (user.email !== TEACHER_EMAIL) {
+    if (String(user.email || "").toLowerCase() !== TEACHER_EMAIL) {
       unsubAccess = onSnapshot(
         doc(db, "studentAccess", user.uid),
         (snap) => {
@@ -25768,9 +25868,12 @@ renderHome();
   if (typeof window.gradeQuiz === "function") {
     const origGradeQuiz = window.gradeQuiz;
     window.gradeQuiz = function() {
-      if (typeof currentUnit !== "undefined" && currentUnit && getUnitStatus(currentUnit.id).locked) {
-        applyUnitAttemptState(currentUnit.id, true);
-        return;
+      if (typeof currentUnit !== "undefined" && currentUnit) {
+        const stBefore = getUnitStatus(currentUnit.id);
+        if (stBefore.locked || (!isTeacherUser() && stBefore.mastered)) {
+          applyUnitAttemptState(currentUnit.id, true);
+          return;
+        }
       }
       applyStudentNameUI();
       origGradeQuiz();
@@ -25793,9 +25896,12 @@ renderHome();
   if (typeof window.resetQuiz === "function") {
     const origResetQuiz = window.resetQuiz;
     window.resetQuiz = function() {
-      if (typeof currentUnit !== "undefined" && currentUnit && getUnitStatus(currentUnit.id).locked) {
-        applyUnitAttemptState(currentUnit.id, true);
-        return;
+      if (typeof currentUnit !== "undefined" && currentUnit) {
+        const stBefore = getUnitStatus(currentUnit.id);
+        if (stBefore.locked || (!isTeacherUser() && stBefore.mastered)) {
+          applyUnitAttemptState(currentUnit.id, true);
+          return;
+        }
       }
       origResetQuiz();
       applyStudentNameUI();
@@ -25813,45 +25919,50 @@ renderHome();
     };
   }
 
-  // Autenticação
+  if (typeof window.goHome === "function") {
+    const origGoHome = window.goHome;
+    window.goHome = function() {
+      const topBackBtn = document.querySelector("#view-quiz .back-bar .btn-back");
+      if (topBackBtn) {
+        topBackBtn.classList.remove("lk-btn-back-highlight");
+        topBackBtn.textContent = "← Back to Units";
+      }
+      origGoHome();
+      decorateHomeCards();
+    };
+  }
+
+  // Autenticação (novas contas devem ser criadas exclusivamente pelo Portal para preencher a ficha em profiles)
   document.getElementById("lk-tab-login").onclick = () => {
-    isSignup = false;
-    elName.style.display = "none";
-    elBtnSubmit.textContent = "Entrar";
     document.getElementById("lk-tab-login").classList.add("active");
     document.getElementById("lk-tab-signup").classList.remove("active");
     elMsg.textContent = "";
   };
 
   document.getElementById("lk-tab-signup").onclick = () => {
-    isSignup = true;
-    elName.style.display = "block";
-    elBtnSubmit.textContent = "Criar conta";
-    document.getElementById("lk-tab-signup").classList.add("active");
-    document.getElementById("lk-tab-login").classList.remove("active");
-    elMsg.textContent = "";
+    window.location.href = "./portal.html";
   };
 
-  elBtnSubmit.onclick = async () => {
+  const doLogin = async () => {
     elMsg.style.color = "#dc2626";
     elMsg.textContent = "";
     const email = elEmail.value.trim();
     const pass = elPass.value;
-    const name = elName.value.trim();
+    if (!email || !pass) {
+      elMsg.textContent = "Digite seu e-mail e sua senha.";
+      return;
+    }
     try {
-      if (isSignup) {
-        if (!name) { elMsg.textContent = "Digite seu nome completo."; return; }
-        const cred = await createUserWithEmailAndPassword(auth, email, pass);
-        await updateProfile(cred.user, { displayName: name });
-        elUserInfo.textContent = `Olá, ${name}`;
-        applyStudentNameUI();
-      } else {
-        await signInWithEmailAndPassword(auth, email, pass);
-      }
+      await signInWithEmailAndPassword(auth, email, pass);
     } catch (e) {
       elMsg.textContent = "Erro: verifique e-mail e senha (" + e.code + ")";
     }
   };
+
+  elBtnSubmit.onclick = doLogin;
+  elPass.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); doLogin(); }
+  });
 
   document.getElementById("lk-btn-google").onclick = async () => {
     try {
@@ -25880,7 +25991,7 @@ renderHome();
       elOverlay.style.display = "none";
       elTopbar.style.display = "flex";
       elUserInfo.textContent = `Olá, ${user.displayName || user.email}`;
-      elBtnTeacher.style.display = (user.email === TEACHER_EMAIL) ? "inline-block" : "none";
+      elBtnTeacher.style.display = (String(user.email || "").toLowerCase() === TEACHER_EMAIL) ? "inline-block" : "none";
       applyStudentNameUI();
       startUserListeners(user);
     } else {
@@ -25899,7 +26010,7 @@ renderHome();
     const user = auth.currentUser;
     if (!user) return;
     const st = getUnitStatus(unitId);
-    if (st.locked) return;
+    if (st.locked || (!isTeacherUser() && st.mastered)) return;
 
     const percent = Math.round((score / total) * 100);
     const attemptNumber = st.totalAttempts + 1;
@@ -25972,7 +26083,9 @@ renderHome();
     const seenLocked = new Set();
     elTbody.innerHTML = rows.map(r => {
       let statusHTML = `<span class="lk-pill lk-pill-warn">Tentativa ${r.attempt || 1}/${MAX_ATTEMPTS}</span>`;
-      if (r.percent >= PASS_PERCENT) {
+      if (Number(r.percent) >= 100 || (Number(r.total) > 0 && Number(r.score) >= Number(r.total))) {
+        statusHTML = `<span class="lk-pill lk-pill-pass">100% Concluído</span>`;
+      } else if (r.percent >= PASS_PERCENT) {
         statusHTML = `<span class="lk-pill lk-pill-pass">Aprovado</span>`;
       } else if (r.isLockedNow) {
         const pairKey = `${r.uid}_${r.unitId}`;
@@ -26054,7 +26167,7 @@ renderHome();
     });
 
     allScoresCache = rawScores.map(r => {
-      if (r.studentEmail === TEACHER_EMAIL) {
+      if (String(r.studentEmail || "").toLowerCase() === TEACHER_EMAIL) {
         return { ...r, isLockedNow: false, wasUnlocked: false };
       }
       const uScores = rawScores.filter(s => s.uid === r.uid);
@@ -26075,7 +26188,7 @@ renderHome();
     const studentsMap = new Map();
     accessSnap.docs.forEach(d => {
       const data = d.data();
-      if (data.studentEmail === TEACHER_EMAIL) return;
+      if (String(data.studentEmail || "").toLowerCase() === TEACHER_EMAIL) return;
       studentsMap.set(d.id, {
         uid: d.id,
         studentName: data.studentName || "Sem nome",
@@ -26085,7 +26198,7 @@ renderHome();
       });
     });
     rawScores.forEach(r => {
-      if (!r.uid || r.studentEmail === TEACHER_EMAIL) return;
+      if (!r.uid || String(r.studentEmail || "").toLowerCase() === TEACHER_EMAIL) return;
       if (!studentsMap.has(r.uid)) {
         studentsMap.set(r.uid, {
           uid: r.uid,
@@ -26169,11 +26282,17 @@ renderHome();
 
   elFilter.oninput = applyFilter;
 
+  function lkCsvCell(v) {
+    let s = String(v ?? "");
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+
   document.getElementById("lk-btn-csv").onclick = () => {
-    const header = "Aluno,Email,Unidade,Titulo,Versao,Acertos,Total,Porcentagem,Data\n";
-    const csv = header + allScoresCache.map(r =>
-      `"${r.studentName}","${r.studentEmail}","${r.unitNumber}","${r.unitTitle}","${r.version || "A"}",${r.score},${r.total},${r.percent}%,"${r.dateStr}"`
-    ).join("\n");
+    const header = ["Aluno", "Email", "Unidade", "Titulo", "Versao", "Acertos", "Total", "Porcentagem", "Data"].map(lkCsvCell).join(";") + "\r\n";
+    const csv = "\uFEFF" + header + allScoresCache.map(r =>
+      [r.studentName, r.studentEmail, r.unitNumber, r.unitTitle, r.version || "A", r.score, r.total, `${r.percent}%`, r.dateStr].map(lkCsvCell).join(";")
+    ).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
