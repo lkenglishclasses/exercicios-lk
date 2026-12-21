@@ -35,6 +35,8 @@
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
+      max-width: 100%;
+      overflow-x: clip;
     }
     .hidden { display: none !important; }
 
@@ -42,11 +44,13 @@
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
+      width: 100%;
       height: 68px;
       padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -155,6 +159,9 @@
       grid-template-columns: 232px 1fr;
       gap: 24px;
       align-items: start;
+    }
+    .shell > section, .sidebar, .card {
+      min-width: 0;
     }
     .sidebar {
       background: var(--surface);
@@ -332,11 +339,14 @@
        RECEIPT PREVIEW SHEET (A4 Landscape faithful to LK template)
        ============================================================ */
     .preview-stage {
+      width: 100%;
+      max-width: 100%;
       background: #e9edf5;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       margin-bottom: 18px;
     }
     .receipt-sheet {
@@ -496,10 +506,22 @@
     }
 
     @media (max-width: 980px) {
-      .shell { grid-template-columns: 1fr; }
-      .sidebar { position: static; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
-      .nav-btn { width: auto; margin-bottom: 0; padding: 8px 12px; font-size: 0.85rem; }
-      .nav-divider { display: none; }
+      .topbar { min-height: 68px; height: auto; padding: 10px 14px; gap: 8px; }
+      .brand { gap: 8px; font-size: 0.94rem; line-height: 1.2; min-width: 0; }
+      .brand-badge { width: 40px; height: 40px; }
+      .topbar-right { gap: 6px; flex-shrink: 0; }
+      .topbar .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+      .shell { grid-template-columns: 1fr; gap: 16px; padding: 18px 14px 48px; }
+      .sidebar {
+        position: static;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 10px;
+      }
+      .nav-btn { width: 100%; margin-bottom: 0; padding: 10px 13px; font-size: 0.9rem; }
+      .nav-divider { display: block; margin: 6px 4px; }
+      .card { padding: 18px; }
       .field-row, .field-row-3, .copy-grid { grid-template-columns: 1fr; }
       .copy-item.span-2 { grid-column: span 1; }
       .rc-top { flex-direction: column; align-items: center; }
@@ -521,6 +543,8 @@
         margin: 0 !important;
         padding: 0 !important;
         min-height: auto !important;
+        max-width: none !important;
+        overflow: visible !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
