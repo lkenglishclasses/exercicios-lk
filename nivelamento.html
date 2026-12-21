@@ -22,6 +22,8 @@
       --warn-text: #8a5a00;
       --bad-bg: #fdecec;
       --bad-text: #a12020;
+      --info-bg: #edf2fb;
+      --info-text: #193b7a;
       --radius: 18px;
       --shadow: 0 4px 20px rgba(20, 44, 92, 0.05);
     }
@@ -102,6 +104,35 @@
     .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-sm { padding: 7px 14px; font-size: 0.83rem; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-bad { background: var(--bad-bg); color: var(--bad-text); }
+    .badge-info { background: var(--info-bg); color: var(--info-text); }
+    .cefr-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+    .cefr-A1 { background: #4ab3a3; color: #fff; }
+    .cefr-A2 { background: #1b9973; color: #fff; }
+    .cefr-B1 { background: #f5c00b; color: #473600; }
+    .cefr-B2 { background: #ee7812; color: #fff; }
+    .cefr-C1 { background: #c61d60; color: #fff; }
+    .cefr-C2 { background: #6a429a; color: #fff; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
     .center-wrap {
       min-height: calc(100vh - 68px);
@@ -449,11 +480,12 @@
     </div>
   </main>
 
-  <main id="viewInactive" class="center-wrap hidden">
+  <main id="viewBlocked" class="center-wrap hidden">
     <div class="box-card">
-      <h1>Acesso suspenso</h1>
-      <p>Sua conta está inativa no momento. Entre em contato com o professor caso precise realizar o teste de nivelamento.</p>
-      <a class="btn" style="width:100%;" href="./portal.html">Voltar ao Portal</a>
+      <div id="blockedBadgeWrap" style="margin-bottom:10px;"></div>
+      <h1 id="blockedTitle">Nivelamento indisponível</h1>
+      <p id="blockedText"></p>
+      <a class="btn btn-primary" style="width:100%;" href="./portal.html">Voltar ao Meu Portal</a>
     </div>
   </main>
 
@@ -470,6 +502,7 @@
   </main>
 
   <main id="viewResult" class="wrap hidden">
+    <div id="pausedBannerResult" class="alert alert-warn hidden"></div>
     <div class="card">
       <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:14px;">
         <span class="brand-badge" style="width:58px; height:58px;"><img src="./logo-lk.jpg" alt="LK English Classes" /></span>
@@ -483,6 +516,7 @@
         <div class="res-stat">
           <div class="res-stat-label">Início Recomendado</div>
           <div id="resStartUnit" class="res-stat-val">—</div>
+          <div id="resCefrWrap"></div>
         </div>
         <div id="resScoreBox" class="res-stat">
           <div class="res-stat-label">Aproveitamento</div>
@@ -504,13 +538,17 @@
         <div id="resBandsGrid" class="res-bands"></div>
       </div>
 
-      <p style="font-size:0.84rem; color:var(--muted); margin:20px 0 16px;">
+      <p id="resNextStepsText" style="font-size:0.84rem; color:var(--muted); margin:20px 0 16px;">
         Este teste é de envio único. O detalhamento questão por questão fica com o professor e pode ser revisado juntos em aula.
       </p>
-      <a class="btn btn-primary" href="./portal.html">Voltar ao Meu Portal</a>
+      <div class="btn-row">
+        <a id="btnGoExercises" class="btn btn-primary hidden" href="./index.html">Ir para Exercícios →</a>
+        <a id="btnBackPortalRes" class="btn btn-primary" href="./portal.html">Voltar ao Meu Portal</a>
+      </div>
     </div>
   </main>
   <main id="viewTest" class="wrap hidden">
+    <div id="pausedBannerTest" class="alert alert-warn hidden"></div>
     <div class="card" style="padding:20px 24px;">
       <div class="progress-head">
         <span id="stepTitle">Etapa 1 de 7</span>
@@ -580,6 +618,14 @@
 
     const TEACHER_EMAIL = "teacher@lkenglishclasses.com.br";
     const TEST_VERSION = "v1-2026";
+    const CEFR_MAP = {
+      A1: "Beginner",
+      A2: "Elementary",
+      B1: "Intermediate",
+      B2: "Upper Intermediate",
+      C1: "Advanced",
+      C2: "Mastery"
+    };
 
     // IMPORTANTE: nenhum gabarito ou pontuação fica neste arquivo.
     const TEST_STEPS = [
@@ -906,6 +952,7 @@
     const db = getFirestore(app);
 
     let currentUser = null;
+    let currentProfile = null;
     let currentStep = 0;
     let answers = {};
 let timerInterval = null;
@@ -1000,8 +1047,37 @@ let timerInterval = null;
       return c;
     }
 
+    function formatDateBR(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return "";
+      const [y, m, d] = String(iso).split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function showBlocked(badgeHtml, title, text) {
+      $("blockedBadgeWrap").innerHTML = badgeHtml;
+      $("blockedTitle").textContent = title;
+      $("blockedText").textContent = text;
+      setOnlyView("viewBlocked");
+    }
+
+    function fillPausedBanner(el) {
+      if (!el) return;
+      if (currentProfile && currentProfile.accountStatus === "paused") {
+        let extra = "";
+        if (currentProfile.statusNote) extra += ` Motivo: ${esc(currentProfile.statusNote)}.`;
+        if (currentProfile.returnDate) {
+          const retBR = formatDateBR(currentProfile.returnDate);
+          if (retBR) extra += ` Previsão de retorno: ${retBR}.`;
+        }
+        el.innerHTML = `<strong>Matrícula congelada / pausada.</strong>${extra}`;
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+
     function setOnlyView(id) {
-      ["viewLoading", "viewLogin", "viewTeacherNotice", "viewInactive", "viewSubmitted", "viewResult", "viewTest"].forEach((v) => {
+      ["viewLoading", "viewLogin", "viewTeacherNotice", "viewBlocked", "viewSubmitted", "viewResult", "viewTest"].forEach((v) => {
         $(v).classList.toggle("hidden", v !== id);
       });
       if (id !== "viewTest") stopTimer();
@@ -1226,6 +1302,17 @@ let timerInterval = null;
       $("resMeta").textContent = metaParts.join(" • ");
 
       $("resStartUnit").textContent = pub.startUnit || "A definir com o professor";
+      const cefr = String(pub.cefrLevel || "").trim().toUpperCase();
+      $("resCefrWrap").innerHTML = CEFR_MAP[cefr]
+        ? `<span class="cefr-pill cefr-${esc(cefr)}">Nível ${esc(cefr)} — ${esc(CEFR_MAP[cefr])}</span>`
+        : "";
+      const isActive = (currentProfile?.accountStatus || "") === "active";
+      $("btnGoExercises").classList.toggle("hidden", !isActive);
+      $("btnBackPortalRes").className = isActive ? "btn" : "btn btn-primary";
+      $("resNextStepsText").textContent = isActive
+        ? "Sua matrícula já está ativa e sua unidade inicial foi liberada! Este teste é de envio único — o detalhamento questão por questão pode ser revisado juntos em aula."
+        : "Este teste é de envio único. O detalhamento questão por questão fica com o professor e pode ser revisado juntos em aula.";
+      fillPausedBanner($("pausedBannerResult"));
 
       const showScore = pub.showScore !== false && Number(pub.gradedCount) > 0;
       $("resScoreBox").classList.toggle("hidden", !showScore);
@@ -1274,14 +1361,44 @@ let timerInterval = null;
         setOnlyView("viewTeacherNotice");
         return;
       }
+      currentProfile = null;
       try {
         const pSnap = await getDoc(doc(db, "profiles", user.uid));
-        if (pSnap.exists() && pSnap.data().accountStatus === "inactive") {
-          setOnlyView("viewInactive");
+        if (!pSnap.exists()) {
+          showBlocked(
+            `<span class="badge badge-warn">Cadastro incompleto</span>`,
+            "Conclua seu cadastro primeiro",
+            "Para acessar o Placement Test, finalize o aceite das condições e seus dados no Meu Portal."
+          );
           return;
         }
+        currentProfile = pSnap.data();
       } catch (err) {
         console.error(err);
+        showBlocked(
+          `<span class="badge badge-bad">Erro de leitura</span>`,
+          "Não foi possível verificar seu cadastro",
+          "Verifique sua conexão e recarregue a página. Se o problema persistir, avise o professor."
+        );
+        return;
+      }
+
+      const st = currentProfile.accountStatus || "active";
+      if (st === "pending") {
+        showBlocked(
+          `<span class="badge badge-warn">Aguardando aprovação</span>`,
+          "Cadastro em análise",
+          "Seu cadastro ainda está sendo revisado pelo professor. O Placement Test será liberado assim que ele aprovar seu acesso."
+        );
+        return;
+      }
+      if (st === "inactive") {
+        showBlocked(
+          `<span class="badge badge-bad">Acesso suspenso</span>`,
+          "Conta temporariamente inativa",
+          "Entre em contato com o professor caso precise reativar suas aulas ou realizar o teste de nivelamento."
+        );
+        return;
       }
       try {
         const subSnap = await getDoc(doc(db, "levelingSubmissions", user.uid));
@@ -1306,6 +1423,7 @@ let timerInterval = null;
       } catch (err) {
         console.error(err);
       }
+      fillPausedBanner($("pausedBannerTest"));
       loadDraft(user.uid);
       currentStep = 0;
       renderStep();
