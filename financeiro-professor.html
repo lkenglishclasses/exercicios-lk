@@ -631,7 +631,7 @@
           <div class="toolbar">
             <div>
               <h2>Importar Extrato PicPay PJ</h2>
-              <p class="card-sub" style="margin-bottom:0;">Envie o arquivo <code>.xlsx</code>, <code>.xls</code> ou <code>.csv</code> (aceita tanto a planilha copiada direto da tela do PicPay PJ quanto extratos tabulares), ou cole o texto abaixo.</p>
+              <p class="card-sub" style="margin-bottom:0;">Envie o arquivo <code>.xlsx</code>, <code>.xls</code> ou <code>.csv</code> (aceita o <code>PICPAY PJ.xlsx</code> copiado da tela, o <code>extrato-picpay-lk-2026-limpo-v2.xlsx</code> ou extratos tabulares CSV/XLSX), ou cole o texto abaixo.</p>
             </div>
             <div class="toolbar-group">
               <label class="fl" for="impYear" style="margin:0; font-weight:600; color:var(--muted);">Ano padrão:</label>
@@ -2635,11 +2635,19 @@
     }
 
     function impMakeTxKey(dateIso, timeStr, amount, payerRaw, extId = "") {
-      if (extId) return `ppid_${impSimpleHash(extId)}`;
-      const tClean = String(timeStr || "00:00").replace(":", "");
+      const cleanExt = String(extId || "").trim();
+      if (/^pp_\d{8}_\d{4}_\d+_[a-f0-9]+$/i.test(cleanExt)) return cleanExt.toLowerCase();
+      if (/^ppid_[a-f0-9]+$/i.test(cleanExt)) return cleanExt.toLowerCase();
+      if (cleanExt) return `ppid_${impSimpleHash(cleanExt)}`;
+      const tClean = String(timeStr || "00:00").replace(":", "").slice(0, 4).padEnd(4, "0");
       const cents = Math.round(Number(amount || 0) * 100);
       const h = impSimpleHash(`${dateIso}|${timeStr || "00:00"}|${cents}|${impNorm(payerRaw)}`);
       return `pp_${dateIso.replace(/-/g, "")}_${tClean}_${cents}_${h}`;
+    }
+
+    function impKeyBasePrefix(key) {
+      const m = String(key || "").match(/^(pp_\d{8}_\d{4}_\d+)_/i);
+      return m ? m[1].toLowerCase() : "";
     }
 
     function impParseBrl(val) {
@@ -2701,15 +2709,26 @@
     }
 
     function impIsPicPayScreenLines(lines) {
-      const hasMarker = lines.some((l) => /últimas movimentações|ultimas movimentacoes/i.test(String(l || "")));
-      const hasDateHdr = lines.some((l) => /^\d{1,2}\s+de\s+[a-zç]+/i.test(String(l || "").trim()));
-      const hasTime = lines.some((l) => /^\d{2}h\d{2}$/i.test(String(l || "").trim()));
-      return (hasMarker || hasDateHdr) && hasTime;
+      const strs = lines.map((l) => String(l ?? "").replace(/\u00a0/g, " ").trim());
+      const hasMarker = strs.some((s) => /últimas movimentações|ultimas movimentacoes/i.test(s));
+      const hasDateHdr = strs.some((s) => /^\d{1,2}\s+de\s+[a-zç]+/i.test(s));
+      const hasTime = strs.some((s) => /^\d{2}h\d{2}$/i.test(s));
+      const hasPixType = strs.some((s) => /^pix recebido$/i.test(s));
+      return (hasMarker || hasDateHdr) && (hasTime || hasPixType);
     }
 
     function parsePicPayScreen(rawLines, forcedYear) {
       const lines = rawLines
-        .map((x) => String(x ?? "").replace(/\u00a0/g, " ").trim())
+        .map((x) => {
+          if (x instanceof Date && !isNaN(x.getTime())) {
+            return `${String(x.getDate()).padStart(2, "0")}/${String(x.getMonth() + 1).padStart(2, "0")}/${x.getFullYear()}`;
+          }
+          if (typeof x === "number" && x > 40000 && x < 70000 && window.XLSX?.SSF?.parse_date_code) {
+            const dc = window.XLSX.SSF.parse_date_code(x);
+            if (dc && dc.y && dc.m && dc.d) return `${String(dc.d).padStart(2, "0")}/${String(dc.m).padStart(2, "0")}/${dc.y}`;
+          }
+          return String(x ?? "").replace(/\u00a0/g, " ").trim();
+        })
         .filter((x) => x.length > 0);
       const year = forcedYear || impDetectYear(lines);
       const startMarker = lines.findIndex((l) => /últimas movimentações|ultimas movimentacoes/i.test(l));
@@ -2727,13 +2746,13 @@
         }
       };
 
-      const isTimeTok = (s) => /^\d{2}h\d{2}$/i.test(s || "");
+      const isTimeTok = (s) => /^\d{2}[h:]\d{2}$/i.test(s || "");
       const isMoneyTok = (s) => /^[+-]?\s*R\$\s*[\d\.]+,\d{2}$/i.test(s || "");
       const isTxTypeTok = (s) => /^(pix recebido|estorno|pix devolvido|pix enviado|pagamento|transfer[êe]ncia|tarifa|rendimento)/i.test(s || "");
 
       while (i < lines.length) {
         const s = lines[i];
-        const dt = impParseDateHeader(s, year);
+        const dt = impParseDateHeader(s, year) || (/^\d{2}\/\d{2}\/\d{4}$/.test(s) ? impParseAnyDate(s, year) : "");
         if (dt) {
           flushDay();
           curDate = dt;
@@ -2837,32 +2856,75 @@
       return rows.filter((r) => r.some((v) => String(v ?? "").trim() !== ""));
     }
 
-    function parseTabularStatement(matrix, fallbackYear) {
-      // Find header row in first 15 lines
+    function impHeaderMatches(normH, alias) {
+      if (!normH || !alias) return false;
+      if (normH === alias) return true;
+      // Avoid substring false positives like "id" matching "sugerido", "liquido", "recebido" or "favorecido"
+      const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`).test(normH);
+    }
+
+    function parseTabularStatement(matrix, fallbackYear, sheetName = "") {
+      // Find header row in first 30 lines
       let hdrIdx = -1;
       const colMap = {};
       const aliases = {
-        date: ["data", "date", "dt", "data hora", "data movimento", "data lancamento", "data da transacao"],
-        time: ["hora", "time", "horario"],
-        type: ["tipo", "movimentacao", "operacao", "natureza", "evento", "categoria"],
-        payer: ["pagador", "nome", "contraparte", "descricao", "historico", "origem", "remetente", "cliente", "destinatario", "titulo"],
-        bank: ["banco", "instituicao", "ispb"],
-        amount: ["valor", "quantia", "montante", "valor r", "amount", "credito"],
-        extId: ["id", "identificador", "autenticacao", "e2e", "endtoend", "codigo", "transacao", "nsu", "doc"]
+        date: [
+          "data", "date", "dt", "dia", "data hora", "data e hora",
+          "data movimento", "data movimentacao", "data da movimentacao",
+          "data lancamento", "data do lancamento", "data transacao", "data da transacao",
+          "data pagamento", "data do pagamento", "data liquidacao", "data credito"
+        ],
+        time: ["hora", "time", "horario", "hora transacao", "hora da transacao"],
+        type: ["tipo", "movimentacao", "operacao", "natureza", "evento", "categoria", "tipo de transacao", "tipo transacao", "entrada saida"],
+        payer: [
+          "pagador", "pagador descricao", "nome do pagador", "nome", "contraparte",
+          "descricao", "historico", "origem", "remetente", "cliente", "favorecido",
+          "destinatario", "titulo", "detalhe", "detalhes", "beneficiario"
+        ],
+        bank: ["banco", "instituicao", "ispb", "banco origem"],
+        amount: [
+          "valor", "valor r", "quantia", "montante", "amount", "credito",
+          "valor liquido", "valor bruto", "valor da transacao", "valor transacao",
+          "valor recebido", "valor entrada", "valor movimentado", "valor do pix",
+          "valor pago", "entradas", "entrada"
+        ],
+        extId: [
+          "chave unica", "chave unica anti duplicata", "chave picpay", "picpaytxkey",
+          "id", "id transacao", "id da transacao", "identificador", "autenticacao",
+          "e2e", "e2eid", "endtoend", "end to end", "codigo", "codigo transacao",
+          "nsu", "doc", "documento", "referencia", "comprovante", "numero documento"
+        ]
       };
-      for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+      const isDateNoise = (h) => /nascimento|vencimento|retorno|criacao|termo/.test(h);
+      const isPayerNoise = (h) => /vinculo|aluno|sugerido|observacao|status|grupo/.test(h);
+      const isIdNoise = (h) => /cpf|cnpj|nif|valor|saldo|banco|pagador|vinculo|aluno|sugerido|observacao/.test(h);
+
+      for (let r = 0; r < Math.min(matrix.length, 30); r++) {
         const row = matrix[r] || [];
         const temp = {};
-        row.forEach((rawH, ci) => {
-          const h = impNorm(rawH);
-          if (!h) return;
-          for (const [f, list] of Object.entries(aliases)) {
-            if (temp[f] === undefined && list.some((a) => h === a || h.includes(a))) {
-              temp[f] = ci;
-              break;
+        // Exact matches first, then word-boundary matches
+        const passes = [
+          (h, a) => h === a,
+          (h, a) => impHeaderMatches(h, a)
+        ];
+        for (const matcher of passes) {
+          row.forEach((rawH, ci) => {
+            const h = impNorm(rawH);
+            if (!h) return;
+            for (const [f, list] of Object.entries(aliases)) {
+              if (temp[f] !== undefined) continue;
+              if (Object.values(temp).includes(ci)) continue;
+              if (f === "date" && isDateNoise(h)) continue;
+              if (f === "payer" && isPayerNoise(h)) continue;
+              if (f === "extId" && isIdNoise(h)) continue;
+              if (list.some((a) => matcher(h, a))) {
+                temp[f] = ci;
+                break;
+              }
             }
-          }
-        });
+          });
+        }
         if (temp.date !== undefined && temp.amount !== undefined) {
           hdrIdx = r;
           Object.assign(colMap, temp);
@@ -2870,7 +2932,18 @@
         }
       }
       if (hdrIdx < 0) {
-        return { txs: [], warnings: ["Cabeçalho tabular não reconhecido (esperado colunas Data e Valor)."], detectedYear: fallbackYear, format: "Desconhecido" };
+        const sample = (matrix.find((r) => Array.isArray(r) && r.some((v) => String(v ?? "").trim() !== "")) || [])
+          .filter((v) => String(v ?? "").trim() !== "")
+          .slice(0, 6)
+          .map((v) => String(v).trim().slice(0, 28))
+          .join(" | ");
+        const sheetTag = sheetName ? ` (aba "${sheetName}")` : "";
+        return {
+          txs: [],
+          warnings: [`Cabeçalho tabular não reconhecido${sheetTag} — esperado colunas Data e Valor.${sample ? ` Primeira linha encontrada: [${sample}].` : ""}`],
+          detectedYear: fallbackYear,
+          format: "Desconhecido"
+        };
       }
 
       const txs = [];
@@ -2887,7 +2960,18 @@
           skippedOut++;
           continue;
         }
-        let timeStr = colMap.time !== undefined ? String(row[colMap.time] ?? "").trim() : "";
+        let timeStr = "";
+        if (colMap.time !== undefined) {
+          const tv = row[colMap.time];
+          if (typeof tv === "number" && tv >= 0 && tv < 1) {
+            const totalMin = Math.round(tv * 24 * 60);
+            timeStr = `${String(Math.floor(totalMin / 60) % 24).padStart(2, "0")}:${String(totalMin % 60).padStart(2, "0")}`;
+          } else if (tv instanceof Date && !isNaN(tv.getTime())) {
+            timeStr = `${String(tv.getHours()).padStart(2, "0")}:${String(tv.getMinutes()).padStart(2, "0")}`;
+          } else {
+            timeStr = String(tv ?? "").trim();
+          }
+        }
         if (!timeStr && typeof dateVal === "string") {
           const tm = dateVal.match(/\b(\d{1,2})[:h](\d{2})\b/);
           if (tm) timeStr = `${tm[1].padStart(2, "0")}:${tm[2]}`;
@@ -2904,7 +2988,7 @@
         });
       }
       const warnings = skippedOut ? [`${skippedOut} lançamento(s) de saída/débito foram ignorados automaticamente.`] : [];
-      return { txs, warnings, detectedYear: fallbackYear, format: "Planilha tabular (CSV/XLSX)" };
+      return { txs, warnings, detectedYear: fallbackYear, format: sheetName ? `Planilha tabular (aba "${sheetName}")` : "Planilha tabular (CSV/XLSX)" };
     }
 
     function impIsOwnTransfer(tx) {
@@ -3001,8 +3085,16 @@
       const isNonClass = own || refund;
       const m = isNonClass ? { uid: "", confidence: "none", reason: "" } : impMatchStudent(tx);
 
-      // Check exact re-import first
-      const exactKeyPay = payments.find((x) => x.picpayTxKey && x.picpayTxKey === tx.key);
+      // Check exact re-import first (also matches pp_YYYYMMDD_HHMM_CENTS_ across PICPAY PJ.xlsx & Lancamentos_Limpos)
+      const txPrefix = impKeyBasePrefix(tx.key);
+      const exactKeyPay = payments.find((x) => {
+        if (!x.picpayTxKey) return false;
+        if (x.picpayTxKey === tx.key) return true;
+        if (txPrefix && impKeyBasePrefix(x.picpayTxKey) === txPrefix) {
+          if (!x.picpayPayer || impNorm(x.picpayPayer) === impNorm(tx.payerDisplay)) return true;
+        }
+        return false;
+      });
       if (exactKeyPay) {
         return {
           ...tx, own, refund, isNonClass,
@@ -3228,14 +3320,49 @@
           }
           const buf = await file.arrayBuffer();
           const wb = window.XLSX.read(buf, { type: "array", raw: true });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const matrix = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
-          const col0 = matrix.map((r) => (Array.isArray(r) ? r[0] : ""));
-          const maxCols = matrix.reduce((m, r) => Math.max(m, Array.isArray(r) ? r.filter((v) => String(v ?? "").trim() !== "").length : 0), 0);
-          if (maxCols <= 2 && impIsPicPayScreenLines(col0)) {
-            impLoadParsedResult(parsePicPayScreen(col0, null), file.name);
+          // Scan all sheets (so multi-tab workbooks like extrato-picpay-lk-2026-limpo-v2.xlsx work automatically!)
+          const orderedNames = [...wb.SheetNames].sort((a, b) => {
+            const score = (n) => /lancamentos_limpos/i.test(n) ? 0 : (/extrato|moviment|picpay|plan/i.test(n) ? 1 : 2);
+            return score(a) - score(b);
+          });
+          let best = null;
+          let firstFail = null;
+          for (const sname of orderedNames) {
+            const ws = wb.Sheets[sname];
+            const matrix = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+            const nonEmptyRows = matrix.filter((r) => Array.isArray(r) && r.some((v) => String(v ?? "").trim() !== ""));
+            if (!nonEmptyRows.length) continue;
+            const col0 = matrix.map((r) => (Array.isArray(r) ? r[0] : ""));
+            const avgCols = nonEmptyRows.reduce((acc, r) => acc + r.filter((v) => String(v ?? "").trim() !== "").length, 0) / nonEmptyRows.length;
+            let parsed;
+            if (avgCols <= 1.6 && impIsPicPayScreenLines(col0)) {
+              parsed = parsePicPayScreen(col0, null);
+              if (wb.SheetNames.length > 1) parsed.format = `${parsed.format} (aba "${sname}")`;
+            } else {
+              parsed = parseTabularStatement(matrix, forcedYear, wb.SheetNames.length > 1 ? sname : "");
+            }
+            if (parsed.txs.length > 0) {
+              // Prefer Lancamentos_Limpos immediately, otherwise pick sheet with most rows
+              if (/lancamentos_limpos/i.test(sname)) { best = parsed; break; }
+              if (!best || parsed.txs.length > best.txs.length) best = parsed;
+            } else if (!firstFail) {
+              firstFail = parsed;
+            }
+          }
+          if (best) {
+            impLoadParsedResult(best, file.name);
           } else {
-            impLoadParsedResult(parseTabularStatement(matrix, forcedYear), file.name);
+            const looksLikeStudents = wb.SheetNames.some((n) => /alunos_importar|checklist_ativos/i.test(n));
+            if (looksLikeStudents) {
+              impLoadParsedResult({
+                txs: [],
+                warnings: ["Este arquivo parece ser uma planilha de CADASTRO DE ALUNOS (use o menu Cadastro / CSV → alunos.html). Para o Financeiro, envie o extrato PICPAY PJ.xlsx ou extrato-picpay-lk-2026-limpo-v2.xlsx."],
+                detectedYear: forcedYear,
+                format: "Cadastro de alunos"
+              }, file.name);
+            } else {
+              impLoadParsedResult(firstFail || { txs: [], warnings: ["Nenhuma aba com lançamentos de extrato foi reconhecida."], detectedYear: forcedYear, format: "Desconhecido" }, file.name);
+            }
           }
         } else {
           alert("Formato não suportado. Envie .xlsx, .xls, .csv ou .txt.");
