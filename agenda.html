@@ -34,6 +34,8 @@
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
+      max-width: 100%;
+      overflow-x: clip;
     }
 
     .hidden { display: none !important; }
@@ -42,11 +44,13 @@
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
+      width: 100%;
       height: 68px;
       padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -197,6 +201,9 @@
       grid-template-columns: 240px 1fr;
       gap: 26px;
       align-items: start;
+    }
+    .shell > section, .sidebar, .card {
+      min-width: 0;
     }
     .sidebar {
       background: var(--surface);
@@ -424,8 +431,11 @@
       color: #fff;
     }
     .slot-scroll {
+      width: 100%;
+      max-width: 100%;
       max-height: 290px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       border: 1px solid var(--border);
       border-radius: 13px;
       padding: 13px;
@@ -434,7 +444,7 @@
     }
 
     /* Tables */
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table.data {
       width: 100%;
       border-collapse: collapse;
@@ -555,16 +565,23 @@
     .banner-dismiss:hover { opacity: 1; }
 
     @media (max-width: 860px) {
-      .shell { grid-template-columns: 1fr; gap: 16px; }
+      .topbar { min-height: 68px; height: auto; padding: 10px 14px; gap: 8px; }
+      .brand { gap: 8px; font-size: 0.96rem; line-height: 1.2; min-width: 0; }
+      .brand-badge { width: 40px; height: 40px; }
+      .topbar-right { gap: 6px; flex-shrink: 0; }
+      .topbar .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+      .shell { grid-template-columns: 1fr; gap: 16px; padding: 18px 14px 48px; }
       .sidebar {
         position: static;
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+        flex-direction: column;
+        gap: 4px;
         padding: 10px;
       }
-      .nav-btn { width: auto; margin-bottom: 0; padding: 9px 13px; font-size: 0.85rem; }
-      .nav-divider { display: none; }
+      .nav-btn { width: 100%; margin-bottom: 0; padding: 10px 13px; font-size: 0.9rem; }
+      .nav-divider { display: block; margin: 6px 4px; }
+      .card { padding: 18px; }
+      .class-card-left { min-width: 0; width: 100%; }
       .grid-stats, .field-row { grid-template-columns: 1fr; }
       .user-chip { display: none; }
       .class-actions { width: 100%; }
