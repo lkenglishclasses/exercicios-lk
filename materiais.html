@@ -19,6 +19,10 @@
       --bad-text: #a12020;
       --info-bg: #e8eefb;
       --info-text: #142c5c;
+      --ok-bg: #e7f6ec;
+      --ok-text: #136c38;
+      --warn-bg: #fff6dc;
+      --warn-text: #8a5a00;
       --radius: 16px;
       --shadow: 0 4px 18px rgba(20, 44, 92, 0.05);
 
@@ -117,6 +121,18 @@
     .badge-neutral { background: var(--surface-alt); color: var(--muted); }
     .badge-info { background: var(--info-bg); color: var(--info-text); }
     .badge-bad { background: var(--bad-bg); color: var(--bad-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .alert {
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+    }
+    .alert-warn { background: var(--warn-bg); border-color: #f0d788; color: var(--warn-text); }
+    .alert-info { background: var(--info-bg); border-color: #cbd8f3; color: var(--info-text); }
+    .btn-stack { display: flex; flex-direction: column; gap: 10px; }
 
     .cefr-pill {
       display: inline-flex;
@@ -262,7 +278,8 @@
     </a>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <a class="btn btn-sm" href="./portal.html">Meu Portal</a>
-      <a class="btn btn-sm" href="./index.html">Exercícios</a>
+      <a id="topAgendaLink" class="btn btn-sm" href="./agenda.html">Agenda</a>
+      <a id="topExercisesLink" class="btn btn-sm" href="./index.html">Exercícios</a>
       <button id="btnLogout" class="btn btn-sm hidden" type="button">Sair</button>
     </div>
   </header>
@@ -297,15 +314,17 @@
     </div>
   </main>
 
-  <main id="viewInactive" class="center-wrap hidden">
+  <main id="viewBlocked" class="center-wrap hidden">
     <div class="box-card">
-      <h1 style="font-size:1.3rem; color:var(--primary); margin-bottom:8px;">Acesso suspenso</h1>
-      <p style="color:var(--muted); font-size:0.92rem; margin-bottom:18px;">Sua conta está inativa no momento. Fale com o professor caso precise acessar os materiais de aula.</p>
-      <a class="btn" style="width:100%;" href="./portal.html">Voltar ao Meu Portal</a>
+      <div id="blockedBadgeWrap" style="margin-bottom:10px;"></div>
+      <h1 id="blockedTitle" style="font-size:1.3rem; color:var(--primary); margin-bottom:8px;">Materiais indisponíveis</h1>
+      <p id="blockedText" style="color:var(--muted); font-size:0.92rem; margin-bottom:18px;"></p>
+      <div id="blockedActions" class="btn-stack"></div>
     </div>
   </main>
 
   <main id="viewLibrary" class="wrap hidden">
+    <div id="pausedBanner" class="alert alert-warn hidden"></div>
     <div class="card">
       <div class="hero-head">
         <div>
@@ -396,7 +415,34 @@
 
     function safeUrl(url) {
       const s = String(url || "").trim();
-      return /^https?:\/\//i.test(s) ? s : "";
+      if (!s) return "";
+      try {
+        const u = new URL(s);
+        return (u.protocol === "https:" || u.protocol === "http:") ? u.href : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function formatDateBR(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return "";
+      const [y, m, d] = String(iso).split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function setLinkDisabled(el, disabled) {
+      if (!el) return;
+      el.style.pointerEvents = disabled ? "none" : "auto";
+      el.style.opacity = disabled ? "0.45" : "1";
+      el.setAttribute("aria-disabled", disabled ? "true" : "false");
+    }
+
+    function showBlocked(badgeHtml, title, text, actionsHtml = "") {
+      $("blockedBadgeWrap").innerHTML = badgeHtml;
+      $("blockedTitle").textContent = title;
+      $("blockedText").textContent = text;
+      $("blockedActions").innerHTML = actionsHtml || `<a class="btn btn-primary" style="width:100%;" href="./portal.html">Voltar ao Meu Portal</a>`;
+      setOnlyView("viewBlocked");
     }
 
     function resolveInitialTab() {
@@ -413,7 +459,7 @@
     }
 
     function setOnlyView(id) {
-      ["viewLoading", "viewLogin", "viewTeacherNotice", "viewInactive", "viewLibrary"].forEach((v) => {
+      ["viewLoading", "viewLogin", "viewTeacherNotice", "viewBlocked", "viewLibrary"].forEach((v) => {
         $(v).classList.toggle("hidden", v !== id);
       });
     }
@@ -442,9 +488,9 @@
       });
 
       if (!list.length) {
-        const msg = !myLevel
+        const msg = !items.length && !myLevel
           ? "Seu nível CEFR ainda não foi atribuído pelo professor. Assim que ele definir seu nível ou liberar materiais, eles aparecerão aqui."
-          : "Nenhum material disponível nesta seção para o filtro atual.";
+          : (q ? "Nenhum material encontrado nesta aba para a busca digitada." : "Nenhum material disponível nesta seção no momento.");
         $("materialsContainer").innerHTML = `<div class="empty-state">${esc(msg)}</div>`;
         return;
       }
@@ -471,7 +517,7 @@
             </div>
             <div>
               ${href
-                ? `<a class="btn btn-primary btn-sm" style="width:100%;" href="${esc(href)}" target="_blank" rel="noopener">Abrir no Google Drive ↗</a>`
+                ? `<a class="btn btn-primary btn-sm" style="width:100%;" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Abrir no Google Drive ↗</a>`
                 : `<span class="badge badge-neutral">Link indisponível</span>`}
             </div>
           </article>`;
@@ -548,18 +594,94 @@
 
     onAuthStateChanged(auth, async (user) => {
       $("btnLogout").classList.toggle("hidden", !user);
-      if (!user) { setOnlyView("viewLogin"); return; }
+      if (!user) {
+        setLinkDisabled($("topAgendaLink"), false);
+        setLinkDisabled($("topExercisesLink"), false);
+        setOnlyView("viewLogin");
+        return;
+      }
       if ((user.email || "").toLowerCase() === TEACHER_EMAIL) {
+        setLinkDisabled($("topAgendaLink"), false);
+        setLinkDisabled($("topExercisesLink"), false);
         setOnlyView("viewTeacherNotice");
         return;
       }
+
+      $("pausedBanner").classList.add("hidden");
+      let profData = null;
       try {
         const pSnap = await getDoc(doc(db, "profiles", user.uid));
-        if (pSnap.exists() && pSnap.data().accountStatus === "inactive") {
-          setOnlyView("viewInactive");
+        if (!pSnap.exists()) {
+          setLinkDisabled($("topAgendaLink"), true);
+          setLinkDisabled($("topExercisesLink"), true);
+          showBlocked(
+            `<span class="badge badge-warn">Cadastro incompleto</span>`,
+            "Conclua seu cadastro primeiro",
+            "Para acessar os livros, aulas de conversação e textos de leitura, finalize o aceite das condições e seus dados no Meu Portal."
+          );
           return;
         }
-      } catch {}
+        profData = pSnap.data();
+      } catch (err) {
+        console.error(err);
+        setLinkDisabled($("topAgendaLink"), true);
+        setLinkDisabled($("topExercisesLink"), true);
+        showBlocked(
+          `<span class="badge badge-bad">Erro de leitura</span>`,
+          "Não foi possível verificar seu cadastro",
+          "Verifique sua conexão e tente recarregar a página. Se o problema persistir, avise o professor."
+        );
+        return;
+      }
+
+      const st = profData.accountStatus || "active";
+      if (st === "pending") {
+        setLinkDisabled($("topAgendaLink"), true);
+        setLinkDisabled($("topExercisesLink"), true);
+        showBlocked(
+          `<span class="badge badge-warn">Aguardando aprovação</span>`,
+          "Cadastro em análise",
+          "Seu cadastro ainda está sendo revisado pelo professor. A Biblioteca de Materiais será liberada após a aprovação e ativação da sua matrícula."
+        );
+        return;
+      }
+      if (st === "placement") {
+        setLinkDisabled($("topAgendaLink"), true);
+        setLinkDisabled($("topExercisesLink"), true);
+        showBlocked(
+          `<span class="badge badge-info">Placement Test liberado</span>`,
+          "Finalize seu nivelamento primeiro",
+          "Realize o Placement Test antes de acessar os livros e materiais. Assim que o professor liberar seu resultado e ativar sua matrícula, sua biblioteca ficará disponível.",
+          `<a class="btn btn-primary" style="width:100%;" href="./nivelamento.html">Fazer Placement Test</a>
+           <a class="btn" style="width:100%;" href="./portal.html">Voltar ao Meu Portal</a>`
+        );
+        return;
+      }
+      if (st === "inactive") {
+        setLinkDisabled($("topAgendaLink"), true);
+        setLinkDisabled($("topExercisesLink"), true);
+        showBlocked(
+          `<span class="badge badge-bad">Acesso suspenso</span>`,
+          "Conta temporariamente inativa",
+          "Entre em contato com o professor para reativar suas aulas e voltar a acessar os materiais."
+        );
+        return;
+      }
+
+      setLinkDisabled($("topAgendaLink"), false);
+      setLinkDisabled($("topExercisesLink"), false);
+
+      if (st === "paused") {
+        let extra = "";
+        if (profData.statusNote) extra += ` Motivo: ${esc(profData.statusNote)}.`;
+        if (profData.returnDate) {
+          const retBR = formatDateBR(profData.returnDate);
+          if (retBR) extra += ` Previsão de retorno: ${retBR}.`;
+        }
+        $("pausedBanner").innerHTML = `<strong>Matrícula congelada / pausada.</strong>${extra} Seus materiais continuam disponíveis para consulta.`;
+        $("pausedBanner").classList.remove("hidden");
+      }
+
       setOnlyView("viewLibrary");
       await loadStudentMaterials(user.uid);
     });
