@@ -984,7 +984,8 @@
           <p class="card-sub">Centralize aqui seus exercícios, horários combinados e condições da matrícula.</p>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
             <a id="sdExercisesBtn" class="btn btn-primary" href="./index.html">Ir para Exercícios / Homework</a>
-            <button id="sdGoAccountBtn" class="btn" type="button">Ver meus dados e agenda</button>
+            <a id="sdAgendaBtn" class="btn" href="./agenda.html">📅 Minha Agenda</a>
+            <button id="sdGoAccountBtn" class="btn" type="button">Ver meus dados e plano</button>
           </div>
         </div>
 
@@ -1150,7 +1151,7 @@
               </div>
             </div>
             <div class="field">
-              <label class="fl">Disponibilidade (Segunda a Sábado, 08:00 às 21:00)</label>
+              <label class="fl">Disponibilidade (Segunda a Sábado, 07:00 às 21:00)</label>
               <div id="sfAvailContainer" class="avail-scroll"></div>
               <div id="sfAvailLegend" class="muted-note"></div>
             </div>
@@ -1185,6 +1186,7 @@
       <a class="nav-btn" href="./alunos.html">🗂️ Cadastro / CSV</a>
       <a class="nav-btn" href="./materiais-professor.html">📚 Gerenciar Materiais</a>
       <a class="nav-btn" href="./financeiro-professor.html">💰 Financeiro</a>
+      <a class="nav-btn" href="./recibo.html">🧾 Emitir Recibo</a>
       <a class="nav-btn" href="./agenda-professor.html">📅 Agenda</a>
     </aside>
 
@@ -1392,7 +1394,7 @@
       { key: "sex", label: "Sexta", short: "Sex" },
       { key: "sab", label: "Sábado", short: "Sáb" }
     ];
-    const HOURS = Array.from({ length: 14 }, (_, i) => `${String(i + 8).padStart(2, "0")}:00`);
+    const HOURS = Array.from({ length: 15 }, (_, i) => `${String(i + 7).padStart(2, "0")}:00`);
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -1579,28 +1581,53 @@
     }
 
     async function loadFinanceStatus(uid, status) {
-   isFinanceHidden = false;
-   isCurrentStudentVip = false;
-   openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
-   if (status !== "active" && status !== "paused") return;
+      isFinanceHidden = false;
+      isCurrentStudentVip = false;
+      openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
+      if (status !== "active" && status !== "paused") return;
 
-   try {
-     const bpSnap = await getDoc(doc(db, "billingProfiles", uid));
-     if (bpSnap.exists()) {
-       const bpData = bpSnap.data() || {};
-       if (bpData.isVip === true) isCurrentStudentVip = true;
-       if (bpData.hideFromStudent === true) {
-         isFinanceHidden = true;
-         return;
-       }
-     }
-   } catch (err) {
-     if (err?.code === "permission-denied") {
-       isFinanceHidden = true;
-       return;
-     }
-     return;
-   } {
+      try {
+        const bpSnap = await getDoc(doc(db, "billingProfiles", uid));
+        if (bpSnap.exists()) {
+          const bpData = bpSnap.data() || {};
+          if (bpData.isVip === true) isCurrentStudentVip = true;
+          if (bpData.hideFromStudent === true) {
+            isFinanceHidden = true;
+            return;
+          }
+        }
+      } catch (err) {
+        if (err?.code === "permission-denied") {
+          isFinanceHidden = true;
+          return;
+        }
+        return;
+      }
+
+      if (isCurrentStudentVip) return;
+
+      try {
+        const paySnap = await getDocs(
+          query(collection(db, "payments"), where("uid", "==", uid), where("hideFromStudent", "==", false))
+        );
+        const today = todayISO();
+        let overdue = 0;
+        let pending = 0;
+        let nextDue = "";
+        paySnap.forEach((d) => {
+          const pay = d.data() || {};
+          if (pay.status !== "pending") return;
+          if (pay.dueDate && pay.dueDate < today) {
+            overdue++;
+          } else {
+            pending++;
+            if (pay.dueDate && (!nextDue || pay.dueDate < nextDue)) {
+              nextDue = pay.dueDate;
+            }
+          }
+        });
+        openPaymentsSummary = { overdue, pending, nextDue };
+      } catch {
         openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
       }
     }
@@ -1873,6 +1900,7 @@
         currentProfile = refreshed.data();
         currentCefrLevel = "";
         isFinanceHidden = false;
+        isCurrentStudentVip = false;
         openPaymentsSummary = { overdue: 0, pending: 0, nextDue: "" };
         await loadCalendarSnapshot();
         $("topUserEmail").textContent = userToSave.email || "";
@@ -1928,10 +1956,10 @@
 
       // Discrete payment banner on dashboard (never shown for minors / hidden)
       const finBanner = $("sdFinanceBanner");
-      if (!isFinanceHidden && (st === "active" || st === "paused") && openPaymentsSummary.overdue > 0) {
+      if (!isFinanceHidden && !isCurrentStudentVip && (st === "active" || st === "paused") && openPaymentsSummary.overdue > 0) {
         finBanner.className = "alert alert-bad";
         finBanner.innerHTML = `<strong>Você possui ${openPaymentsSummary.overdue} mensalidade(s) em atraso.</strong> <a href="./financeiro.html" style="color:var(--bad-text); font-weight:700; text-decoration:underline;">Acessar Financeiro →</a>`;
-      } else if (!isFinanceHidden && (st === "active" || st === "paused") && openPaymentsSummary.pending > 0) {
+      } else if (!isFinanceHidden && !isCurrentStudentVip && (st === "active" || st === "paused") && openPaymentsSummary.pending > 0) {
         const dueTxt = openPaymentsSummary.nextDue ? ` (vencimento ${formatDateBR(openPaymentsSummary.nextDue)})` : "";
         finBanner.className = "alert alert-info";
         finBanner.innerHTML = `<strong>Mensalidade em aberto${dueTxt}.</strong> <a href="./financeiro.html" style="color:var(--primary); font-weight:700; text-decoration:underline;">Ver fatura e PIX →</a>`;
@@ -1956,12 +1984,13 @@
       // Financeiro link: completely hidden for minors (hideFromStudent: true)
       const finLink = $("sideFinanceLink");
       if (isFinanceHidden) {
-        etLinkDisabled($("sideAgendaLink"), disableFinance);
         finLink.classList.add("hidden");
       } else {
         finLink.classList.remove("hidden");
         setLinkDisabled(finLink, disableFinance);
       }
+      setLinkDisabled($("sideAgendaLink"), disableFinance);
+      setLinkDisabled($("sdAgendaBtn"), disableFinance);
 
       setLinkDisabled($("topExercisesLink"), disableStudy);
       setLinkDisabled($("sideExercisesLink"), disableStudy);
