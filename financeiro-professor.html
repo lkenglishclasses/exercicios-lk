@@ -2083,6 +2083,9 @@
         billingMap[editingBpUid] = payload;
         renderBillingTable();
         renderPaymentsTable();
+        if (typeof rebuildStatementMatches === "function" && impRawTxs.length) {
+          rebuildStatementMatches();
+        }
         closeBpModal();
         showToast("Ficha financeira salva!");
       } catch (err) {
@@ -2121,7 +2124,11 @@
           const nm = studentName(x.uid);
           return `${nm} ${x.payerName || ""} ${x.description || ""}`.toLowerCase().includes(q);
         })
-        .sort((a, b) => studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR"));
+        .sort((a, b) => {
+          const cmp = studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR");
+          if (cmp !== 0) return cmp;
+          return String(a.paidAt || a.dueDate || "").localeCompare(String(b.paidAt || b.dueDate || ""));
+        });
 
       if (!filtered.length) {
         $("pmTableBody").innerHTML = `<tr><td colspan="6" class="muted-sm">Nenhuma cobrança para ${formatCompetence(comp)}. Clique em <strong>Gerar cobranças do mês</strong> para calcular automaticamente.</td></tr>`;
@@ -2569,7 +2576,11 @@
       const comp = $("pmMonth").value || currentMonthStr();
       const rows = payments
         .filter((x) => x.competence === comp)
-        .sort((a, b) => studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR"));
+        .sort((a, b) => {
+          const cmp = studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR");
+          if (cmp !== 0) return cmp;
+          return String(a.paidAt || a.dueDate || "").localeCompare(String(b.paidAt || b.dueDate || ""));
+        });
       const headers = ["Competência", "Aluno", "Pagador", "CPF/CNPJ Pagador", "Aulas", "Duração (min)", "Valor (R$)", "Vencimento", "Status", "Data Pagamento", "Método", "Observação PIX", "Oculto Aluno", "NFS-e Nº", "Chave NFS-e", "Chave PicPay"];
       const body = rows.map((x) => {
         const st = effectivePaymentStatus(x);
@@ -3012,46 +3023,67 @@
       return impNorm(s).split(" ").filter((w) => w.length >= 3 && !NAME_STOP.has(w));
     }
 
+    function impStatusRank(p) {
+      const st = p?.accountStatus || "active";
+      if (st === "active") return 0;
+      if (st === "paused") return 1;
+      if (st === "placement" || st === "pending") return 2;
+      return 3; // inactive / suspended
+    }
+
     function impMatchStudent(tx) {
       const pn = impNorm(tx.payerRaw);
       if (!pn) return { uid: "", confidence: "none", reason: "" };
 
-      // 1. Exact alias or billing payerName
-      for (const p of profiles) {
+      const orderedProfiles = [...profiles].sort((a, b) => {
+        const ra = impStatusRank(a);
+        const rb = impStatusRank(b);
+        if (ra !== rb) return ra - rb;
+        return studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR");
+      });
+
+      // 1. Explicit alias or billing payerName (active students always checked BEFORE suspended/inactive!)
+      for (const p of orderedProfiles) {
         const bp = billingMap[p.uid];
         if (!bp) continue;
-        if (Array.isArray(bp.payerAliases)) {
-          if (bp.payerAliases.some((a) => impNorm(a) && impNorm(a) === pn)) {
-            return { uid: p.uid, confidence: "exact", reason: "Pagador salvo na ficha" };
-          }
+        if (Array.isArray(bp.payerAliases) && bp.payerAliases.some((a) => impNorm(a) && impNorm(a) === pn)) {
+          return { uid: p.uid, confidence: "exact", reason: "Pagador salvo na ficha" };
         }
         if (bp.payerName && impNorm(bp.payerName) === pn) {
           return { uid: p.uid, confidence: "exact", reason: "Nome do pagador na ficha" };
         }
       }
 
-      // 2. Exact student name or first+last tokens
+      // 2. Exact student name or first+last tokens — active FIRST; non-active downgraded to "suggest"
+      //    so suspended ex-students (e.g. Guilherme) never auto-absorb payments without confirmation.
       const pToks = new Set(impTokens(pn));
-      for (const p of profiles) {
+      let inactiveNameHit = null;
+      for (const p of orderedProfiles) {
+        const isActive = (p.accountStatus || "active") === "active";
         const fn = impNorm(p.firstName || "");
         const ln = impNorm(p.lastName || "");
         const full = impNorm(`${p.firstName || ""} ${p.lastName || ""}`);
+        let matchedReason = "";
         if (full && full === pn) {
-          return { uid: p.uid, confidence: "exact", reason: "Nome exato do aluno" };
-        }
-        if (fn && ln) {
+          matchedReason = "Nome exato do aluno";
+        } else if (fn && ln) {
           const lnToks = impTokens(ln);
-          const firstMatch = pToks.has(fn);
-          const lastMatch = lnToks.some((t) => pToks.has(t));
-          if (firstMatch && lastMatch) {
-            return { uid: p.uid, confidence: "exact", reason: "Nome e sobrenome coincidem" };
+          if (pToks.has(fn) && lnToks.some((t) => pToks.has(t))) {
+            matchedReason = "Nome e sobrenome coincidem";
           }
+        }
+        if (!matchedReason) continue;
+        if (isActive) {
+          return { uid: p.uid, confidence: "exact", reason: matchedReason };
+        }
+        if (!inactiveNameHit) {
+          inactiveNameHit = { uid: p.uid, confidence: "suggest", reason: `${matchedReason} (conta ${p.accountStatus === "paused" ? "pausada" : "suspensa/inativa"} — confirmar)` };
         }
       }
 
-      // 3. Soft suggestion: e-mail prefix (e.g. suzetefono -> Suzete!) OR unique active surname (e.g. Pessanha -> Nicolas, Bezerra -> Thais)
-      const activeFirst = [...profiles].sort((a, b) => ((a.accountStatus || "active") === "active" ? -1 : 1) - ((b.accountStatus || "active") === "active" ? -1 : 1));
-      for (const p of activeFirst) {
+      // 3. Soft suggestion on ACTIVE students BEFORE falling back to an inactive student name match:
+      //    e-mail prefix (e.g. suzetefono -> Suzete!) OR unique active surname (e.g. Pessanha -> Nicolas)
+      for (const p of orderedProfiles) {
         if ((p.accountStatus || "active") !== "active") continue;
         const emailUser = impNorm(String(p.email || "").split("@")[0]);
         if (emailUser.length >= 5) {
@@ -3063,19 +3095,27 @@
         }
       }
 
-      // Unique active student sharing surname
       const activeSurnameHits = [];
-      for (const p of profiles) {
+      for (const p of orderedProfiles) {
         if ((p.accountStatus || "active") !== "active") continue;
         const lnToks = impTokens(p.lastName || "");
         const common = lnToks.filter((t) => t.length >= 4 && pToks.has(t));
         if (common.length) activeSurnameHits.push({ uid: p.uid, tok: common[0] });
       }
       if (activeSurnameHits.length === 1) {
-        return { uid: activeSurnameHits[0].uid, confidence: "suggest", reason: `Sugestão por sobrenome (${activeSurnameHits[0].tok})` };
+        const hit = activeSurnameHits[0];
+        if (inactiveNameHit) {
+          return {
+            uid: hit.uid,
+            confidence: "suggest",
+            reason: `Aluno ativo c/ sobrenome "${hit.tok}" (também há cadastro inativo: ${studentName(inactiveNameHit.uid)})`
+          };
+        }
+        return { uid: hit.uid, confidence: "suggest", reason: `Sugestão por sobrenome (${hit.tok})` };
       }
 
-      // 4. Suspended/inactive student matching first+surname check already done above; check partial 1st token + last
+      if (inactiveNameHit) return inactiveNameHit;
+
       return { uid: "", confidence: "none", reason: "" };
     }
 
@@ -3113,6 +3153,7 @@
       let targetPayId = "";
       let action = "skip";
       let selected = false;
+      let extraReason = "";
       const uid = m.uid;
       const bp = uid ? (billingMap[uid] || {}) : {};
       const isVip = Boolean(bp.isVip);
@@ -3123,15 +3164,26 @@
         selected = false;
       } else if (uid) {
         const stuPays = payments.filter((x) => x.uid === uid && x.competence === tx.month);
-        // Check already-paid manual entry (e.g., December launched manually!)
-        const alreadyPaid = stuPays.find((x) => x.status === "paid" && Math.abs(Number(x.amount || 0) - tx.amount) < 0.02);
-        const alreadyPaidSameDay = payments.find((x) => x.uid === uid && x.status === "paid" && x.paidAt === tx.date && Math.abs(Number(x.amount || 0) - tx.amount) < 0.02);
-        if (alreadyPaid || alreadyPaidSameDay) {
-          const matchedPaid = alreadyPaid || alreadyPaidSameDay;
+        const paidInMonth = stuPays.filter((x) => x.status === "paid");
+        // Manual "paid" entries (without picpayTxKey) prevent accidental duplicate rows when reconciling!
+        const manualPaidExact = paidInMonth.find((x) => !x.picpayTxKey && Math.abs(Number(x.amount || 0) - tx.amount) < 0.02)
+          || payments.find((x) => x.uid === uid && x.status === "paid" && !x.picpayTxKey && x.paidAt === tx.date && Math.abs(Number(x.amount || 0) - tx.amount) < 0.02);
+        const manualPaidDiff = !manualPaidExact ? paidInMonth.find((x) => !x.picpayTxKey) : null;
+        // Another already-imported Pix (different picpayTxKey) in the same month = possible complementary/2nd Pix (e.g. R$ 280 + R$ 280)
+        const importedPaidOther = (!manualPaidExact && !manualPaidDiff) ? paidInMonth.find((x) => x.picpayTxKey && x.picpayTxKey !== tx.key) : null;
+
+        if (manualPaidExact) {
           state = "already_paid";
-          targetPayId = matchedPaid.id;
+          targetPayId = manualPaidExact.id;
           action = "skip";
           selected = false;
+          extraReason = `Já pago manualmente: ${formatBRL(manualPaidExact.amount)}${manualPaidExact.paidAt ? ` em ${formatDateBR(manualPaidExact.paidAt)}` : ""}`;
+        } else if (manualPaidDiff) {
+          state = "paid_diff";
+          targetPayId = manualPaidDiff.id;
+          action = "update_paid";
+          selected = false;
+          extraReason = `Já pago manualmente: ${formatBRL(manualPaidDiff.amount)}${manualPaidDiff.paidAt ? ` em ${formatDateBR(manualPaidDiff.paidAt)}` : ""} — confira se é ajuste ou 2º Pix`;
         } else {
           const openPay = stuPays.find((x) => x.status !== "paid" && x.status !== "cancelled");
           if (openPay) {
@@ -3140,6 +3192,12 @@
             state = sameAmt ? "match_open" : "diff_open";
             action = sameAmt ? "settle" : "settle_update";
             selected = (m.confidence === "exact" && sameAmt && !isVip);
+          } else if (importedPaidOther) {
+            state = mode === "settle_and_create" ? "paid_complement" : "no_open";
+            targetPayId = importedPaidOther.id;
+            action = mode === "settle_and_create" ? "create_paid" : "skip";
+            selected = false;
+            extraReason = `Já existe outro Pix no mês: ${formatBRL(importedPaidOther.amount)}${importedPaidOther.paidAt ? ` em ${formatDateBR(importedPaidOther.paidAt)}` : ""} (compl.?)`;
           } else if (mode === "settle_and_create") {
             state = isVip ? "vip_review" : (m.confidence === "exact" ? "create_ready" : "suggest");
             action = "create_paid";
@@ -3156,7 +3214,8 @@
         ...tx, own, refund, isNonClass,
         uid,
         confidence: m.confidence,
-        reason: m.reason,
+        reason: extraReason || m.reason,
+        manualLink: false,
         isVip,
         state,
         targetPayId,
@@ -3183,6 +3242,8 @@
     function impStateBadge(r) {
       if (r.state === "imported") return `<span class="badge badge-ok">Já importado</span>`;
       if (r.state === "already_paid") return `<span class="badge badge-ok">Já pago (conferido)</span>`;
+      if (r.state === "paid_diff") return `<span class="badge badge-warn">Já pago (valor difere)</span>`;
+      if (r.state === "paid_complement") return `<span class="badge badge-warn">2º Pix / compl.?</span>`;
       if (r.state === "match_open") return `<span class="badge badge-info">Match aberta</span>`;
       if (r.state === "diff_open") return `<span class="badge badge-warn">Valor difere</span>`;
       if (r.state === "create_ready") return `<span class="badge badge-ok">Retroativo pronto</span>`;
@@ -3199,7 +3260,7 @@
       const selSum = selected.reduce((a, r) => a + Number(r.amount || 0), 0);
       const cntPaid = impRows.filter((r) => r.state === "already_paid" || r.state === "imported").length;
       const cntIgn = impRows.filter((r) => r.isNonClass).length;
-      const cntRev = impRows.filter((r) => !r.isNonClass && (r.state === "suggest" || r.state === "unmatched" || r.state === "diff_open" || r.state === "vip_review")).length;
+      const cntRev = impRows.filter((r) => !r.isNonClass && ["suggest", "unmatched", "diff_open", "vip_review", "paid_diff", "paid_complement"].includes(r.state)).length;
       $("impSummaryAlert").innerHTML =
         `<strong>${selected.length}</strong> selecionado(s) para aplicar (<strong>${formatBRL(selSum)}</strong>) • ` +
         `<strong>${cntRev}</strong> para revisar/vincular • ` +
@@ -3230,7 +3291,7 @@
         if (moFilter !== "all" && r.month !== moFilter) return;
         if (r.isNonClass && !showIgn) return;
         if (stFilter === "actionable" && (r.isNonClass || r.state === "imported" || r.state === "already_paid" || r.action === "skip")) return;
-        if (stFilter === "needs_review" && !["suggest", "unmatched", "diff_open", "vip_review"].includes(r.state)) return;
+        if (stFilter === "needs_review" && !["suggest", "unmatched", "diff_open", "vip_review", "paid_diff", "paid_complement"].includes(r.state)) return;
         if (stFilter === "already" && !["imported", "already_paid"].includes(r.state)) return;
         visibleIdx.push(idx);
       });
@@ -3243,12 +3304,13 @@
           const disabledRow = r.state === "imported" || r.isNonClass;
           const rowCls = (r.isNonClass || r.state === "imported" || r.state === "already_paid") ? "imp-row-dim" : "";
           const stuOpts = studentOptsBase.replace(`value="${esc(r.uid)}"`, `value="${esc(r.uid)}" selected`);
-          const openPay = r.targetPayId ? payments.find((x) => x.id === r.targetPayId) : null;
+          const targetPay = r.targetPayId ? payments.find((x) => x.id === r.targetPayId) : null;
           const actionOpts = [
             `<option value="skip"${r.action === "skip" ? " selected" : ""}>Ignorar</option>`,
-            openPay && openPay.status !== "paid" ? `<option value="settle"${r.action === "settle" ? " selected" : ""}>Baixar aberta</option>` : "",
-            openPay && openPay.status !== "paid" ? `<option value="settle_update"${r.action === "settle_update" ? " selected" : ""}>Atualizar R$ e baixar</option>` : "",
-            `<option value="create_paid"${r.action === "create_paid" ? " selected" : ""}>Lançar como Pago</option>`
+            targetPay && targetPay.status !== "paid" ? `<option value="settle"${r.action === "settle" ? " selected" : ""}>Baixar aberta</option>` : "",
+            targetPay && targetPay.status !== "paid" ? `<option value="settle_update"${r.action === "settle_update" ? " selected" : ""}>Atualizar R$ e baixar</option>` : "",
+            targetPay && targetPay.status === "paid" && !targetPay.picpayTxKey ? `<option value="update_paid"${r.action === "update_paid" ? " selected" : ""}>Atualizar Pago existente</option>` : "",
+            `<option value="create_paid"${r.action === "create_paid" ? " selected" : ""}>Lançar como Pago (novo)</option>`
           ].join("");
 
           return `<tr class="${rowCls}">
@@ -3435,21 +3497,53 @@
         impUpdateSummary();
         return;
       }
+      const syncRowTargetForStudentMonth = (r, autoCheck) => {
+        const stuPays = payments.filter((x) => x.uid === r.uid && x.competence === r.targetMonth);
+        const manualPaidExact = stuPays.find((x) => x.status === "paid" && !x.picpayTxKey && Math.abs(Number(x.amount || 0) - r.amount) < 0.02);
+        const manualPaidDiff = !manualPaidExact ? stuPays.find((x) => x.status === "paid" && !x.picpayTxKey) : null;
+        const openPay = stuPays.find((x) => x.status !== "paid" && x.status !== "cancelled");
+        if (manualPaidExact) {
+          r.targetPayId = manualPaidExact.id;
+          r.state = "already_paid";
+          r.action = "skip";
+          r.reason = `Já pago manualmente: ${formatBRL(manualPaidExact.amount)}${manualPaidExact.paidAt ? ` em ${formatDateBR(manualPaidExact.paidAt)}` : ""}`;
+          r.selected = false;
+        } else if (manualPaidDiff) {
+          r.targetPayId = manualPaidDiff.id;
+          r.state = "paid_diff";
+          r.action = "update_paid";
+          r.reason = `Já pago manualmente: ${formatBRL(manualPaidDiff.amount)}${manualPaidDiff.paidAt ? ` em ${formatDateBR(manualPaidDiff.paidAt)}` : ""} — confira se é ajuste ou 2º Pix`;
+          r.selected = false;
+        } else if (openPay) {
+          r.targetPayId = openPay.id;
+          const sameAmt = Math.abs(Number(openPay.amount || 0) - r.amount) < 0.02;
+          r.state = sameAmt ? "match_open" : "diff_open";
+          r.action = sameAmt ? "settle" : "settle_update";
+          r.selected = autoCheck && sameAmt;
+        } else {
+          const importedOther = stuPays.find((x) => x.status === "paid" && x.picpayTxKey && x.picpayTxKey !== r.key);
+          if (importedOther) {
+            r.targetPayId = importedOther.id;
+            r.state = "paid_complement";
+            r.action = "create_paid";
+            r.reason = `Já existe outro Pix no mês: ${formatBRL(importedOther.amount)}${importedOther.paidAt ? ` em ${formatDateBR(importedOther.paidAt)}` : ""} (compl.?)`;
+            r.selected = false;
+          } else {
+            r.targetPayId = "";
+            r.state = "create_ready";
+            r.action = "create_paid";
+            r.selected = autoCheck;
+          }
+        }
+      };
       if (t.dataset.impStu !== undefined) {
         const r = impRows[Number(t.dataset.impStu)];
         r.uid = t.value;
+        r.manualLink = Boolean(r.uid);
         if (!r.uid) {
-          r.selected = false; r.action = "skip"; r.targetPayId = "";
+          r.selected = false; r.action = "skip"; r.targetPayId = ""; r.state = "unmatched"; r.reason = "";
         } else {
-          const openPay = payments.find((x) => x.uid === r.uid && x.competence === r.targetMonth && x.status !== "paid" && x.status !== "cancelled");
-          if (openPay) {
-            r.targetPayId = openPay.id;
-            r.action = Math.abs(Number(openPay.amount || 0) - r.amount) < 0.02 ? "settle" : "settle_update";
-          } else {
-            r.targetPayId = "";
-            r.action = "create_paid";
-          }
-          r.selected = true;
+          syncRowTargetForStudentMonth(r, true);
         }
         renderImportPreview();
         return;
@@ -3458,14 +3552,7 @@
         const r = impRows[Number(t.dataset.impMo)];
         r.targetMonth = t.value || r.month;
         if (r.uid) {
-          const openPay = payments.find((x) => x.uid === r.uid && x.competence === r.targetMonth && x.status !== "paid" && x.status !== "cancelled");
-          if (openPay) {
-            r.targetPayId = openPay.id;
-            r.action = Math.abs(Number(openPay.amount || 0) - r.amount) < 0.02 ? "settle" : "settle_update";
-          } else if (r.action === "settle" || r.action === "settle_update") {
-            r.targetPayId = "";
-            r.action = "create_paid";
-          }
+          syncRowTargetForStudentMonth(r, r.selected);
         }
         renderImportPreview();
         return;
@@ -3489,7 +3576,7 @@
       impApplying = true;
       $("btnApplyImport").disabled = true;
       const saveAliases = $("impSaveAliases").checked;
-      let settled = 0, created = 0, aliasSaved = 0;
+      let settled = 0, reconciled = 0, created = 0, aliasSaved = 0;
       const errs = [];
       const aliasQueue = {};
 
@@ -3498,7 +3585,7 @@
         $("impApplyProgress").textContent = `Aplicando ${i + 1}/${toApply.length}: ${studentName(r.uid)} (${formatBRL(r.amount)})...`;
         try {
           const noteText = `PicPay PJ (${r.bank || "PIX"}) ${formatDateBR(r.date)}${r.time ? ` ${r.time}` : ""} — ${r.payerDisplay}`;
-          if ((r.action === "settle" || r.action === "settle_update") && r.targetPayId) {
+          if ((r.action === "settle" || r.action === "settle_update" || r.action === "update_paid") && r.targetPayId) {
             const upd = {
               status: "paid",
               paidAt: r.date,
@@ -3508,9 +3595,12 @@
               picpayPayer: r.payerDisplay,
               updatedAt: serverTimestamp()
             };
-            if (r.action === "settle_update") upd.amount = Number(r.amount) || 0;
+            if (r.action === "settle_update" || r.action === "update_paid") upd.amount = Number(r.amount) || 0;
             await updateDoc(doc(db, "payments", r.targetPayId), upd);
-            settled++;
+            const inMem = payments.find((x) => x.id === r.targetPayId);
+            if (inMem) Object.assign(inMem, upd);
+            if (r.action === "update_paid") reconciled++;
+            else settled++;
           } else {
             const baseId = `${r.uid}_${r.targetMonth}`;
             const docId = payments.some((x) => x.id === baseId)
@@ -3544,8 +3634,15 @@
           }
 
           if (saveAliases && r.payerDisplay && !r.isNonClass) {
-            if (!aliasQueue[r.uid]) aliasQueue[r.uid] = new Set();
-            aliasQueue[r.uid].add(r.payerDisplay);
+            const targetStu = profilesMap[r.uid];
+            const isTargetActive = (targetStu?.accountStatus || "active") === "active";
+            const sameAsOwnName = impNorm(r.payerDisplay) === impNorm(studentName(r.uid));
+            // Never auto-save aliases onto inactive/suspended accounts unless explicitly chosen by the teacher,
+            // and skip redundant self-name aliases.
+            if (!sameAsOwnName && (isTargetActive || r.manualLink)) {
+              if (!aliasQueue[r.uid]) aliasQueue[r.uid] = new Set();
+              aliasQueue[r.uid].add(r.payerDisplay);
+            }
           }
         } catch (err) {
           console.error(err);
@@ -3588,7 +3685,7 @@
       const resBox = $("impResultBox");
       resBox.className = errs.length ? "alert alert-warn" : "alert alert-ok";
       resBox.innerHTML =
-        `<strong>Extrato aplicado:</strong> ${settled} baixa(s) em cobrança aberta • ${created} lançamento(s) retroativo(s) como Pago • ${aliasSaved} ficha(s) atualizada(s) com pagador reconhecido.` +
+        `<strong>Extrato aplicado:</strong> ${settled} baixa(s) em aberta • ${reconciled} Pago(s) atualizado(s) • ${created} novo(s) como Pago • ${aliasSaved} ficha(s) atualizada(s) com pagador reconhecido.` +
         (errs.length ? `<ul style="margin-top:8px; padding-left:18px; font-size:0.83rem;">${errs.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : "");
       resBox.classList.remove("hidden");
       showToast("Importação do extrato concluída!");
