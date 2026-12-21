@@ -40,14 +40,17 @@
       color: var(--text);
       line-height: 1.48;
       min-height: 100vh;
+      max-width: 100%;
+      overflow-x: clip;
     }
     .hidden { display: none !important; }
 
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      height: 66px;
-      padding: 0 22px;
+      width: 100%;
+      height: 68px;
+      padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -59,19 +62,21 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       font-weight: 800;
       color: var(--primary);
+      font-size: 1.05rem;
       text-decoration: none;
     }
     .brand-badge {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       overflow: hidden;
       flex-shrink: 0;
       display: block;
     }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
     .brand-badge img,
     .lk-logo-img {
       width: 100%;
@@ -147,7 +152,51 @@
     .cefr-C1 { background: var(--cefr-c1); color: #ffffff; }
     .cefr-C2 { background: var(--cefr-c2); color: #ffffff; }
 
-    .wrap { max-width: 1260px; margin: 24px auto 64px; padding: 0 18px; }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 26px 20px 64px;
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .shell > section, .sidebar, .card {
+      min-width: 0;
+    }
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 90px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 11px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+      text-decoration: none;
+    }
+    .nav-btn:hover { background: var(--surface-alt); color: var(--text); }
+    .nav-btn.active { background: #edf1f9; color: var(--primary); font-weight: 700; }
+    .nav-divider { height: 1px; background: var(--border); margin: 10px 6px; }
+    .mobile-menu-toggle { display: none; }
+    .sidebar-nav { display: block; }
+    .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .search-wrap { min-width: 220px; flex: 1; max-width: 340px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -157,7 +206,7 @@
       margin-bottom: 18px;
     }
     .center-wrap {
-      min-height: calc(100vh - 66px);
+      min-height: calc(100vh - 68px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -335,9 +384,97 @@
       margin-top: 8px;
     }
 
+    @media (max-width: 960px) {
+      .topbar { min-height: 68px; height: auto; padding: 10px 14px; gap: 8px; flex-wrap: wrap; }
+      .brand { gap: 8px; font-size: 0.94rem; line-height: 1.2; min-width: 0; }
+      .brand-badge { width: 40px; height: 40px; }
+      .topbar-right { gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+      .topbar .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+      .shell { grid-template-columns: 1fr; gap: 16px; padding: 18px 14px 48px; }
+      .sidebar {
+        position: static;
+        display: block;
+        padding: 10px;
+      }
+      .mobile-menu-toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--primary);
+        border-radius: 12px;
+        padding: 10px 13px;
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: left;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .mobile-menu-toggle:hover { background: #e6ebf5; }
+      .mobile-menu-toggle:focus-visible {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(20, 44, 92, 0.14);
+      }
+      .sidebar.is-open .mobile-menu-toggle {
+        background: #edf1f9;
+        border-color: #c5d2eb;
+      }
+      .mobile-menu-lead {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .mobile-menu-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        justify-content: flex-end;
+      }
+      .mobile-menu-current {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 185px;
+      }
+      .mobile-menu-toggle .icon-close { display: none; }
+      .sidebar.is-open .mobile-menu-toggle .icon-menu { display: none; }
+      .sidebar.is-open .mobile-menu-toggle .icon-close { display: block; }
+      .mobile-menu-toggle .icon-chev {
+        flex-shrink: 0;
+        transition: transform 0.18s ease;
+      }
+      .sidebar.is-open .mobile-menu-toggle .icon-chev {
+        transform: rotate(180deg);
+      }
+      .sidebar-nav {
+        display: none;
+      }
+      .sidebar.is-open .sidebar-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+      }
+      .nav-btn { width: 100%; margin-bottom: 0; padding: 10px 13px; font-size: 0.9rem; }
+      .nav-divider { display: block; margin: 6px 4px; }
+      .card { padding: 18px; }
+      .tabs { border-radius: 16px; max-width: 100%; }
+      .search-wrap { min-width: 0; width: 100%; max-width: 100%; }
+    }
     @media (max-width: 760px) {
       .form-grid { grid-template-columns: 1fr; }
-      .topbar { height: auto; padding: 10px 14px; flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -347,11 +484,8 @@
       <span class="brand-badge"><img src="./logo-lk.jpg" alt="LK English Classes" /></span>
       <span>Biblioteca — Professor</span>
     </a>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div class="topbar-right">
       <a class="btn btn-sm" href="./portal.html">Portal</a>
-      <a class="btn btn-sm" href="./index.html">Exercícios</a>
-      <a class="btn btn-sm" href="./nivelamento-professor.html">Nivelamento</a>
-      <a class="btn btn-sm" href="./alunos.html">Alunos</a>
       <button id="btnLogout" class="btn btn-sm hidden" type="button">Sair</button>
     </div>
   </header>
@@ -378,7 +512,42 @@
     </div>
   </main>
 
-  <main id="viewApp" class="wrap hidden">
+  <main id="viewApp" class="shell hidden">
+    <aside class="sidebar">
+      <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="materiaisProfTeacherNav">
+        <span class="mobile-menu-lead">
+          <svg class="icon-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <svg class="icon-close" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+          <span>Menu</span>
+        </span>
+        <span class="mobile-menu-right">
+          <span class="mobile-menu-current">📚 Gerenciar Materiais</span>
+          <svg class="icon-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </span>
+      </button>
+      <div id="materiaisProfTeacherNav" class="sidebar-nav">
+      <a class="nav-btn" href="./portal.html">👥 Alunos e Matrículas</a>
+      <div class="nav-divider"></div>
+      <a class="nav-btn" href="./index.html">📘 Notas e Liberações</a>
+      <a class="nav-btn" href="./nivelamento-professor.html">📝 Leveling Tests</a>
+      <a class="nav-btn" href="./alunos.html">🗂️ Cadastro / CSV</a>
+      <button class="nav-btn active" type="button">📚 Gerenciar Materiais</button>
+      <a class="nav-btn" href="./financeiro-professor.html">💰 Financeiro</a>
+      <a class="nav-btn" href="./recibo.html">🧾 Emitir Recibo</a>
+      <a class="nav-btn" href="./agenda-professor.html">📅 Agenda</a>
+      </div>
+    </aside>
+
+    <section>
     <div class="card">
       <div class="toolbar">
         <div>
@@ -388,7 +557,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnNewMaterial" class="btn btn-primary btn-sm" type="button">+ Novo material</button>
-          <a class="btn btn-sm" href="./materiais.html" target="_blank" rel="noopener">Ver como aluno ↗</a>
+          <a class="btn btn-sm" href="./materiais.html" target="_blank" rel="noopener noreferrer">Ver como aluno ↗</a>
           <button id="btnRefresh" class="btn btn-sm" type="button">Atualizar</button>
         </div>
       </div>
@@ -400,7 +569,7 @@
           <button class="tab-btn" data-tab="reading" type="button">Textos e Leitura (<span id="cntReading">0</span>)</button>
           <button class="tab-btn" data-tab="students" type="button">Níveis dos Alunos (<span id="cntStudents">0</span>)</button>
         </div>
-        <div style="min-width:240px; flex:1; max-width:340px;">
+        <div class="search-wrap">
           <input id="searchInput" class="input" type="search" placeholder="Buscar por título, tema ou aluno..." />
         </div>
       </div>
@@ -417,7 +586,7 @@
           <button class="lvl-filter" data-lvl="C2" type="button">C2</button>
         </div>
 
-        <div style="overflow-x:auto;">
+        <div class="table-wrap">
           <table class="data">
             <thead>
               <tr>
@@ -440,7 +609,7 @@
         <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
           Atribua o nível CEFR (<strong>A1</strong> a <strong>C2</strong>) de cada aluno com conta no portal. Essa alteração é salva em <code>studentAccess</code> sem mexer em <code>startUnit</code> ou <code>maxUnitAllowed</code>.
         </p>
-        <div style="overflow-x:auto;">
+        <div class="table-wrap">
           <table class="data">
             <thead>
               <tr>
@@ -458,6 +627,7 @@
         </div>
       </section>
     </div>
+    </section>
   </main>
 
   <!-- Modal Cadastro / Edição de Material -->
@@ -634,7 +804,13 @@
 
     function safeUrl(url) {
       const s = String(url || "").trim();
-      return /^https?:\/\//i.test(s) ? s : "";
+      if (!s) return "";
+      try {
+        const u = new URL(s);
+        return (u.protocol === "https:" || u.protocol === "http:") ? u.href : "";
+      } catch {
+        return "";
+      }
     }
 
     function cefrBadge(code, withName = false) {
@@ -764,7 +940,7 @@
           : `<span class="badge badge-neutral">Rascunho</span>`;
         const href = safeUrl(m.driveUrl);
         const linkBtn = href
-          ? `<a class="btn btn-sm" href="${esc(href)}" target="_blank" rel="noopener">Drive ↗</a>`
+          ? `<a class="btn btn-sm" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Drive ↗</a>`
           : "";
 
         return `
@@ -801,9 +977,16 @@
         const acc = accessMap[s.uid] || {};
         const pub = levelPubMap[s.uid] || {};
         const curLvl = CEFR_CODES.includes(acc.cefrLevel) ? acc.cefrLevel : "";
-        const stBadge = s.accountStatus === "inactive"
-          ? `<span class="badge badge-bad">Inativo</span>`
-          : `<span class="badge badge-ok">Ativo</span>`;
+        const st = s.accountStatus || "active";
+        const stBadge = st === "pending"
+          ? `<span class="badge badge-warn">Pendente</span>`
+          : st === "placement"
+            ? `<span class="badge badge-info">Placement</span>`
+            : st === "paused"
+              ? `<span class="badge badge-warn">Pausado</span>`
+              : st === "inactive"
+                ? `<span class="badge badge-bad">Suspenso</span>`
+                : `<span class="badge badge-ok">Ativo</span>`;
         const refParts = [];
         if (acc.startUnit) refParts.push(`Início: Unit ${acc.startUnit}`);
         if (acc.maxUnitAllowed) refParts.push(`Máx.: Unit ${acc.maxUnitAllowed}`);
@@ -1098,6 +1281,72 @@
       setOnlyView("viewApp");
       await loadAllData();
     });
+  </script>
+  <script>
+    (function () {
+      const sidebars = Array.from(document.querySelectorAll(".sidebar"));
+      if (!sidebars.length) return;
+
+      function syncCurrentLabel(sidebar) {
+        const curEl = sidebar.querySelector(".mobile-menu-current");
+        if (!curEl) return;
+        const activeBtn = sidebar.querySelector(".sidebar-nav .nav-btn.active");
+        if (activeBtn) {
+          curEl.textContent = (activeBtn.textContent || "").trim().replace(/\s+/g, " ");
+        }
+      }
+
+      function setOpen(sidebar, open) {
+        sidebar.classList.toggle("is-open", open);
+        const toggle = sidebar.querySelector(".mobile-menu-toggle");
+        if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+
+      sidebars.forEach((sidebar) => {
+        const toggle = sidebar.querySelector(".mobile-menu-toggle");
+        const nav = sidebar.querySelector(".sidebar-nav");
+        if (!toggle || !nav) return;
+
+        syncCurrentLabel(sidebar);
+
+        toggle.addEventListener("click", () => {
+          const willOpen = !sidebar.classList.contains("is-open");
+          sidebars.forEach((sb) => { if (sb !== sidebar) setOpen(sb, false); });
+          setOpen(sidebar, willOpen);
+        });
+
+        nav.addEventListener("click", (e) => {
+          const item = e.target.closest(".nav-btn");
+          if (!item || item.disabled || item.getAttribute("aria-disabled") === "true") return;
+          setOpen(sidebar, false);
+          syncCurrentLabel(sidebar);
+        });
+
+        if (window.MutationObserver) {
+          const obs = new MutationObserver(() => syncCurrentLabel(sidebar));
+          obs.observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        sidebars.forEach((sidebar) => {
+          if (sidebar.classList.contains("is-open") && !sidebar.contains(e.target)) {
+            setOpen(sidebar, false);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        sidebars.forEach((sidebar) => {
+          if (sidebar.classList.contains("is-open")) {
+            setOpen(sidebar, false);
+            const toggle = sidebar.querySelector(".mobile-menu-toggle");
+            if (toggle) toggle.focus();
+          }
+        });
+      });
+    })();
   </script>
 </body>
 </html>
