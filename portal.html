@@ -33,6 +33,8 @@
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
+      max-width: 100%;
+      overflow-x: clip;
     }
 
     .hidden { display: none !important; }
@@ -41,11 +43,13 @@
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
+      width: 100%;
       height: 68px;
       padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -242,6 +246,9 @@
       grid-template-columns: 240px 1fr;
       gap: 28px;
       align-items: start;
+    }
+    .shell > section, .sidebar, .card {
+      min-width: 0;
     }
     .sidebar {
       background: var(--surface);
@@ -480,7 +487,10 @@
 
     /* Availability Grid */
     .avail-scroll {
+      width: 100%;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       border: 1px solid var(--border);
       border-radius: 12px;
     }
@@ -608,7 +618,7 @@
       min-width: 240px;
     }
     .toolbar-left .input { max-width: 280px; }
-    .data-table-wrap { overflow-x: auto; }
+    .data-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table.data-table {
       width: 100%;
       border-collapse: collapse;
@@ -700,16 +710,22 @@
     }
 
     @media (max-width: 860px) {
-      .shell { grid-template-columns: 1fr; gap: 16px; }
+      .topbar { padding: 0 14px; gap: 8px; }
+      .brand { gap: 8px; font-size: 0.96rem; min-width: 0; }
+      .brand-badge { width: 40px; height: 40px; }
+      .topbar-right { gap: 6px; flex-shrink: 0; }
+      .topbar .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+      .shell { grid-template-columns: 1fr; gap: 16px; padding: 18px 14px 48px; }
       .sidebar {
         position: static;
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+        flex-direction: column;
+        gap: 4px;
         padding: 10px;
       }
-      .nav-btn { width: auto; margin-bottom: 0; padding: 9px 13px; font-size: 0.86rem; }
-      .nav-divider { display: none; }
+      .nav-btn { width: 100%; margin-bottom: 0; padding: 10px 13px; font-size: 0.9rem; }
+      .nav-divider { display: block; margin: 6px 4px; }
+      .card { padding: 18px; }
       .grid-2, .grid-stats, .grid-stats-4, .field-row, .kv-grid, .mat-shortcuts { grid-template-columns: 1fr; }
       .user-chip { display: none; }
     }
