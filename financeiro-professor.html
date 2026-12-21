@@ -489,6 +489,8 @@
       <a class="nav-btn" href="./alunos.html">🗂️ Cadastro / CSV</a>
       <a class="nav-btn" href="./materiais-professor.html">📚 Gerenciar Materiais</a>
       <button class="nav-btn active" type="button">💰 Financeiro</button>
+      <a class="nav-btn" href="./recibo.html">🧾 Emitir Recibo</a>
+      <a class="nav-btn" href="./agenda-professor.html">📅 Agenda</a>
     </aside>
 
     <section>
@@ -854,10 +856,17 @@
         </div>
 
         <h3 style="margin-top:8px;">Responsável Financeiro / Pagador <span class="muted-sm" style="font-weight:400;">(opcional)</span></h3>
-        <div class="field-row">
+        <div class="field-row-3">
           <div class="field">
-            <label class="fl" for="bpPayerName">Nome do pagador (no comprovante PIX)</label>
+            <label class="fl" for="bpPayerName">Nome do pagador (PIX / Recibo)</label>
             <input id="bpPayerName" class="input" type="text" placeholder="Ex.: Maria Silva (mãe)" />
+          </div>
+          <div class="field">
+            <label class="fl" for="bpPayerCpf" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span>CPF / CNPJ do pagador</span>
+              <span id="bpCpfBadge" class="badge hidden"></span>
+            </label>
+            <input id="bpPayerCpf" class="input" type="text" inputmode="numeric" maxlength="18" placeholder="000.000.000-00" />
           </div>
           <div class="field">
             <label class="fl" for="bpPayerRelation">Vínculo</label>
@@ -908,9 +917,12 @@
           </label>
         </div>
 
-        <div style="display:flex; justify-content:flex-end; gap:10px;">
-          <button id="btnCancelBp" class="btn btn-sm" type="button">Cancelar</button>
-          <button id="btnSaveBp" class="btn btn-primary btn-sm" type="submit">Salvar ficha</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <a id="bpReceiptLink" class="btn btn-sm hidden" href="./recibo.html">🧾 Emitir recibo</a>
+          <div style="display:flex; gap:10px; margin-left:auto;">
+            <button id="btnCancelBp" class="btn btn-sm" type="button">Cancelar</button>
+            <button id="btnSaveBp" class="btn btn-primary btn-sm" type="submit">Salvar ficha</button>
+          </div>
         </div>
       </form>
     </div>
@@ -996,14 +1008,18 @@
           </div>
         </div>
         <div id="payHolidayNote" class="alert alert-warn hidden"></div>
+        <div id="payNfseInfo" class="alert alert-info hidden"></div>
         <div class="field">
           <label class="check-item">
             <input id="payHideStudent" type="checkbox" />
             <span>Ocultar esta cobrança do login do aluno</span>
           </label>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px;">
-          <button id="btnDeletePay" class="btn btn-sm btn-danger hidden" type="button">Excluir cobrança</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnDeletePay" class="btn btn-sm btn-danger hidden" type="button">Excluir cobrança</button>
+            <a id="payReceiptLink" class="btn btn-sm hidden" href="./recibo.html">🧾 Emitir recibo / NFS-e</a>
+          </div>
           <div style="display:flex; gap:8px; margin-left:auto;">
             <button id="btnCancelPay" class="btn btn-sm" type="button">Cancelar</button>
             <button id="btnSavePay" class="btn btn-primary btn-sm" type="submit">Salvar</button>
@@ -1212,6 +1228,76 @@
       return `"${s.replace(/"/g, '""')}"`;
     }
 
+    function safeHttpUrl(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      try {
+        const u = new URL(s);
+        return (u.protocol === "https:" || u.protocol === "http:") ? u.href : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function formatDoc(raw) {
+      const d = String(raw || "").replace(/\D/g, "").slice(0, 14);
+      if (d.length <= 11) {
+        return d
+          .replace(/^(\d{3})(\d)/, "$1.$2")
+          .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+          .replace(/\.(\d{3})(\d)/, ".$1-$2");
+      }
+      return d
+        .replace(/^(\d{2})(\d)/, "$1.$2")
+        .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+        .replace(/\.(\d{3})(\d)/, ".$1/$2")
+        .replace(/(\d{4})(\d)/, "$1-$2");
+    }
+
+    function isValidCPF(raw) {
+      const d = String(raw || "").replace(/\D/g, "");
+      if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+      let sum = 0;
+      for (let i = 0; i < 9; i++) sum += Number(d[i]) * (10 - i);
+      let r = (sum * 10) % 11;
+      if (r === 10) r = 0;
+      if (r !== Number(d[9])) return false;
+      sum = 0;
+      for (let i = 0; i < 10; i++) sum += Number(d[i]) * (11 - i);
+      r = (sum * 10) % 11;
+      if (r === 10) r = 0;
+      return r === Number(d[10]);
+    }
+
+    function isValidCNPJ(raw) {
+      const d = String(raw || "").replace(/\D/g, "");
+      if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+      const w1 = [5,4,3,2,9,8,7,6,5,4,3,2];
+      const w2 = [6,5,4,3,2,9,8,7,6,5,4,3,2];
+      let s1 = 0; for (let i = 0; i < 12; i++) s1 += Number(d[i]) * w1[i];
+      let r1 = s1 % 11; if ((r1 < 2 ? 0 : 11 - r1) !== Number(d[12])) return false;
+      let s2 = 0; for (let i = 0; i < 13; i++) s2 += Number(d[i]) * w2[i];
+      let r2 = s2 % 11; return (r2 < 2 ? 0 : 11 - r2) === Number(d[13]);
+    }
+
+    function renderBpCpfBadge() {
+      const d = $("bpPayerCpf").value.replace(/\D/g, "");
+      const b = $("bpCpfBadge");
+      if (!d) { b.className = "badge hidden"; b.textContent = ""; return; }
+      if (d.length === 11) {
+        const ok = isValidCPF(d);
+        b.className = `badge ${ok ? "badge-ok" : "badge-warn"}`;
+        b.textContent = ok ? "CPF válido" : "Confira";
+      } else if (d.length === 14) {
+        const ok = isValidCNPJ(d);
+        b.className = `badge ${ok ? "badge-ok" : "badge-warn"}`;
+        b.textContent = ok ? "CNPJ válido" : "Confira";
+      } else {
+        b.className = "badge badge-warn";
+        b.textContent = `${d.length} díg.`;
+      }
+    }
+
     // Holiday classification (Google Brasil inclui datas comemorativas e meios-expedientes)
     function defaultIsRealHoliday(name) {
       const n = String(name || "").toLowerCase();
@@ -1369,6 +1455,10 @@
     $("bpWeekdaysBox").addEventListener("change", updateBpHint);
     $("bpIsVip").addEventListener("change", () => {
       if ($("bpIsVip").checked) $("bpEnabled").checked = false;
+    });
+    $("bpPayerCpf").addEventListener("input", (e) => {
+      e.target.value = formatDoc(e.target.value);
+      renderBpCpfBadge();
     });
 
     function updateBpHint() {
@@ -1670,7 +1760,7 @@
         if (filter === "hidden" && !bp?.hideFromStudent) return false;
         if (filter === "vip" && !bp?.isVip) return false;
         if (!q) return true;
-        return `${p.firstName || ""} ${p.lastName || ""} ${p.email || ""} ${bp?.payerName || ""}`.toLowerCase().includes(q);
+        return `${p.firstName || ""} ${p.lastName || ""} ${p.email || ""} ${bp?.payerName || ""} ${bp?.payerCpf || ""}`.toLowerCase().includes(q);
       });
 
       if (!rows.length) {
@@ -1700,11 +1790,12 @@
           : bp
             ? (bp.dueRule === "fixed_day" ? `Dia ${bp.dueDay || 15}` : (bp.dueRule === "5th_business_day" ? "5º dia útil" : "Padrão"))
             : `<span class="muted-sm">—</span>`;
+        const cpfLine = bp?.payerCpf ? `<br><span class="muted-sm">${bp.payerCpf.replace(/\D/g, "").length === 14 ? "CNPJ" : "CPF"}: ${esc(formatDoc(bp.payerCpf))}</span>` : "";
         const payerTxt = isVip
           ? `<span class="muted-sm">Sem cobrança</span>`
           : bp?.payerName
-            ? `<strong>${esc(bp.payerName)}</strong>${bp.payerRelation ? ` <span class="muted-sm">(${esc(bp.payerRelation)})</span>` : ""}`
-            : `<span class="muted-sm">Próprio aluno</span>`;
+            ? `<strong>${esc(bp.payerName)}</strong>${bp.payerRelation ? ` <span class="muted-sm">(${esc(bp.payerRelation)})</span>` : ""}${cpfLine}`
+            : `<span class="muted-sm">Próprio aluno</span>${cpfLine}`;
         const flags = [];
         if (bp?.hideFromStudent) flags.push(`<span class="badge badge-warn" style="margin-top:3px;">Oculto do aluno</span>`);
         if (bp?.billingEnabled === false && !isVip) flags.push(`<span class="badge badge-neutral" style="margin-top:3px;">Fora da cobrança</span>`);
@@ -1752,7 +1843,11 @@
       $("bpDueDay").value = bp.dueDay || 15;
       $("bpShift").value = bp.dueShift || "default";
       $("bpPayerName").value = bp.payerName || "";
+      $("bpPayerCpf").value = bp.payerCpf ? formatDoc(bp.payerCpf) : "";
+      renderBpCpfBadge();
       $("bpPayerRelation").value = bp.payerRelation || "";
+      $("bpReceiptLink").href = `./recibo.html?uid=${encodeURIComponent(uid)}`;
+      $("bpReceiptLink").classList.remove("hidden");
       $("bpPayerPhone").value = bp.payerPhone || "";
       $("bpPayerEmail").value = bp.payerEmail || "";
       $("bpPreferredMethod").value = bp.preferredMethod || "PIX";
@@ -1798,6 +1893,7 @@
         dueDay: Math.min(31, Math.max(1, parseInt($("bpDueDay").value, 10) || 15)),
         dueShift: $("bpShift").value,
         payerName: $("bpPayerName").value.trim(),
+        payerCpf: $("bpPayerCpf").value.replace(/\D/g, "") ? formatDoc($("bpPayerCpf").value) : "",
         payerRelation: $("bpPayerRelation").value.trim(),
         payerPhone: $("bpPayerPhone").value.trim(),
         payerEmail: $("bpPayerEmail").value.trim(),
@@ -1897,6 +1993,17 @@
         const payBtn = (st === "pending" || st === "overdue")
           ? `<button class="btn btn-sm btn-ok" data-mark-paid="${esc(x.id)}" type="button">Pagar</button>`
           : "";
+        const receiptBtn = st !== "cancelled"
+          ? `<a class="btn btn-sm" href="./recibo.html?paymentId=${encodeURIComponent(x.id)}" title="Emitir recibo e registrar NFS-e">Recibo</a>`
+          : "";
+        const safeNfsePdf = safeHttpUrl(x.nfsePdfUrl);
+        const nfseBadge = (x.nfseNumber && safeNfsePdf)
+          ? `<br><a class="badge badge-info" href="${esc(safeNfsePdf)}" target="_blank" rel="noopener noreferrer" style="margin-top:3px; text-decoration:none;">NFS-e ${esc(x.nfseNumber)} ↗</a>`
+          : x.nfseNumber
+            ? `<br><span class="badge badge-info" style="margin-top:3px;">NFS-e ${esc(x.nfseNumber)}</span>`
+            : safeNfsePdf
+              ? `<br><a class="badge badge-info" href="${esc(safeNfsePdf)}" target="_blank" rel="noopener noreferrer" style="margin-top:3px; text-decoration:none;">Ver NFS-e ↗</a>`
+              : "";
 
         return `
           <tr>
@@ -1904,10 +2011,11 @@
             <td>${x.classCount ?? "—"} aulas <span class="muted-sm">(${formatDuration(x.durationMinutes)})</span>${holBadge}</td>
             <td><strong>${formatBRL(x.amount)}</strong></td>
             <td>${formatDateBR(x.dueDate)}</td>
-            <td>${statusBadge(st)}${paidInfo}</td>
+            <td>${statusBadge(st)}${paidInfo}${nfseBadge}</td>
             <td style="text-align:right;">
               <div class="row-actions">
                 ${payBtn}
+                ${receiptBtn}
                 ${waBtn}
                 <button class="btn btn-sm" data-edit-pay="${esc(x.id)}" type="button">Editar</button>
               </div>
@@ -2144,7 +2252,11 @@
       editingPayId = payId;
       const isNew = !payId;
       const holEl = $("payHolidayNote");
+      const nfseEl = $("payNfseInfo");
+      const rcLink = $("payReceiptLink");
       holEl.classList.add("hidden");
+      nfseEl.classList.add("hidden");
+      rcLink.classList.add("hidden");
 
       if (isNew) {
         $("payModalTitle").textContent = "Nova Cobrança Avulsa";
@@ -2189,6 +2301,17 @@
         if (Array.isArray(x.holidayConflicts) && x.holidayConflicts.length) {
           holEl.textContent = `Aulas previstas em feriado: ${x.holidayConflicts.map((h) => `${formatDateBR(h.date)} (${h.name})`).join(", ")}.`;
           holEl.classList.remove("hidden");
+        }
+        rcLink.href = `./recibo.html?paymentId=${encodeURIComponent(x.id)}`;
+        rcLink.classList.remove("hidden");
+        if (x.nfseNumber || x.nfseAccessKey || x.nfsePdfUrl) {
+          const nfParts = [];
+          if (x.nfseNumber) nfParts.push(`<strong>NFS-e nº ${esc(x.nfseNumber)}</strong>`);
+          if (x.nfseAccessKey) nfParts.push(`Chave: <code>${esc(x.nfseAccessKey)}</code>`);
+          const pdfSafe = safeHttpUrl(x.nfsePdfUrl);
+          const pdfLink = pdfSafe ? ` • <a href="${esc(pdfSafe)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:700;">Abrir PDF ↗</a>` : "";
+          nfseEl.innerHTML = `${nfParts.join(" • ") || "NFS-e vinculada"}${pdfLink}`;
+          nfseEl.classList.remove("hidden");
         }
       }
       togglePayPaidFields();
@@ -2278,14 +2401,16 @@
       const rows = payments
         .filter((x) => x.competence === comp)
         .sort((a, b) => studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR"));
-      const headers = ["Competência", "Aluno", "Pagador", "Aulas", "Duração (min)", "Valor (R$)", "Vencimento", "Status", "Data Pagamento", "Método", "Observação PIX", "Oculto Aluno"];
+      const headers = ["Competência", "Aluno", "Pagador", "CPF/CNPJ Pagador", "Aulas", "Duração (min)", "Valor (R$)", "Vencimento", "Status", "Data Pagamento", "Método", "Observação PIX", "Oculto Aluno", "NFS-e Nº", "Chave NFS-e"];
       const body = rows.map((x) => {
         const st = effectivePaymentStatus(x);
         const stTxt = st === "paid" ? "Pago" : st === "overdue" ? "Em atraso" : st === "cancelled" ? "Isento/Cancelado" : "Em aberto";
+        const bp = billingMap[x.uid] || {};
         return [
-          x.competence, studentName(x.uid), x.payerName || "", x.classCount ?? "", x.durationMinutes ?? "",
+          x.competence, studentName(x.uid), x.payerName || "", bp.payerCpf ? formatDoc(bp.payerCpf) : "", x.classCount ?? "", x.durationMinutes ?? "",
           Number(x.amount || 0).toFixed(2).replace(".", ","), formatDateBR(x.dueDate), stTxt,
-          x.paidAt ? formatDateBR(x.paidAt) : "", x.paymentMethod || "", x.receiptNote || "", x.hideFromStudent ? "Sim" : "Não"
+          x.paidAt ? formatDateBR(x.paidAt) : "", x.paymentMethod || "", x.receiptNote || "", x.hideFromStudent ? "Sim" : "Não",
+          x.nfseNumber || "", x.nfseAccessKey || ""
         ].map(csvCell).join(";");
       });
       const csv = "\uFEFF" + [headers.map(csvCell).join(";"), ...body].join("\r\n");
