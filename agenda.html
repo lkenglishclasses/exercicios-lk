@@ -513,6 +513,47 @@
       margin-bottom: 14px;
     }
 
+    .slot-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .slot-pick-btn.auto {
+      border-color: #93c5b2;
+    }
+    .slot-pick-btn.auto:hover {
+      border-color: #136c38;
+      background: #f2fbf5;
+    }
+    .slot-pick-btn.auto.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .banner-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .banner-dismiss {
+      background: transparent;
+      border: 1px solid currentColor;
+      color: inherit;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+    .banner-dismiss:hover { opacity: 1; }
+
     @media (max-width: 860px) {
       .shell { grid-template-columns: 1fr; gap: 16px; }
       .sidebar {
@@ -636,11 +677,13 @@
 
         <!-- TAB 1: PRÓXIMAS AULAS -->
         <div id="tabClasses">
+          <div id="reschedSuccessBanner" class="alert alert-ok hidden"></div>
+
           <div class="card">
             <div class="toolbar">
               <div>
                 <h2>Suas Próximas Aulas</h2>
-                <p class="card-sub" style="margin-bottom:0;">Entre direto na sala do Google Meet ou solicite remarcação respeitando o aviso prévio mínimo.</p>
+                <p class="card-sub" style="margin-bottom:0;">Entre direto na sala do Google Meet ou remarque automaticamente aulas pontuais (≥ 12h, hora cheia, seg–sáb, 07:00–22:00).</p>
               </div>
               <div class="toolbar-group">
                 <button id="btnRefresh" class="btn btn-sm" type="button">Atualizar</button>
@@ -671,7 +714,10 @@
         <div id="tabRequests" class="hidden">
           <div id="reqFormCard" class="card">
             <h2>Nova Solicitação de Agenda</h2>
-            <p class="card-sub">Envie pedidos de remarcação, mudança de horário fixo semanal ou divisão de reposição em blocos extras de 30 minutos.</p>
+            <p class="card-sub">Envie pedidos de mudança de horário fixo semanal, blocos extras de 30 minutos, feriados ou ajustes fora das regras automáticas.</p>
+            <div class="alert alert-info" style="font-size:0.83rem;">
+              <strong>Dica:</strong> para trocar 1 aula já agendada com <strong>≥ 12h de antecedência</strong> (seg–sáb, hora cheia, 07:00–22:00), clique em <strong>Remarcar</strong> na aba <strong>Próximas Aulas</strong> — a alteração é feita automaticamente na Google Agenda.
+            </div>
             <form id="reqForm">
               <div class="field-row">
                 <div class="field">
@@ -738,7 +784,7 @@
         </div>
 
         <div class="alert alert-info" style="margin-bottom:0;">
-          <strong>Resumo da política de horários:</strong> faltas notificadas com no mínimo <strong id="footerMinHours">12 horas</strong> de antecedência dão direito a reposição (slot de 1 hora em outro dia ou blocos extras de 30 min nas aulas seguintes). Cancelamentos abaixo desse prazo ou ausências sem aviso não geram reposição nem reembolso. Tolerância de atraso: 10 minutos.
+          <strong>Resumo da política de horários:</strong> trocas pontuais com no mínimo <strong id="footerMinHours">12 horas</strong> de antecedência em hora cheia (seg–sáb, 07:00–22:00, fora de feriados) são remarcadas <strong>automaticamente</strong> na Google Agenda com confirmação por e-mail. Feriados, domingos, blocos extras de 30 min e mudanças de horário fixo são enviados como solicitação ao professor. Cancelamentos abaixo desse prazo ou ausências sem aviso não geram reposição nem reembolso. Tolerância de atraso: 10 minutos.
         </div>
       </div>
     </section>
@@ -749,16 +795,17 @@
     <div class="modal">
       <div class="modal-head">
         <div>
-          <h2 style="color:var(--primary); font-size:1.22rem;">Solicitar Remarcação</h2>
+          <h2 id="rmModalTitle" style="color:var(--primary); font-size:1.22rem;">Remarcar Aula</h2>
           <p id="rmClassInfo" class="muted-sm"></p>
         </div>
         <button id="btnCloseResched" class="btn btn-sm" type="button">Fechar</button>
       </div>
 
       <div id="rmHolidayAlert" class="alert alert-warn hidden"></div>
+      <div id="rmStatusAlert" class="alert alert-warn hidden"></div>
 
       <form id="rmForm">
-        <div class="field-row" style="align-items:end; margin-bottom:10px;">
+        <div class="field-row" style="align-items:end; margin-bottom:8px;">
           <div class="field" style="margin-bottom:0;">
             <label class="fl" for="rmDateFilter">Filtrar por data (opcional)</label>
             <select id="rmDateFilter" class="input"></select>
@@ -768,20 +815,25 @@
           </div>
         </div>
 
+        <div class="slot-legend">
+          <span>⚡ Remarcação automática na hora (≥ 12h, hora cheia, seg–sáb, 07:00–22:00)</span>
+          <span>⚠ Feriado ou exceção (vira solicitação ao professor)</span>
+        </div>
+
         <div id="rmSlotGrid" class="slot-scroll"></div>
 
         <div id="rmSelectedSummary" class="alert alert-info hidden"></div>
 
         <div class="field">
           <label class="fl" for="rmNote">Motivo / observação (opcional)</label>
-          <textarea id="rmNote" class="input" rows="2" placeholder="Ex.: Viagem de trabalho; caso esse horário não funcione, também posso à noite."></textarea>
+          <textarea id="rmNote" class="input" rows="2" maxlength="200" placeholder="Ex.: Viagem de trabalho; preciso apenas trocar esta aula desta semana."></textarea>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <span class="muted-sm">O professor recebe seu pedido no painel para confirmar na Google Agenda.</span>
+          <span id="rmFooterHint" class="muted-sm">Selecione um horário livre acima.</span>
           <div style="display:flex; gap:8px;">
             <button id="btnCancelResched" class="btn btn-sm" type="button">Cancelar</button>
-            <button id="btnConfirmResched" class="btn btn-primary btn-sm" type="submit" disabled>Enviar pedido de remarcação</button>
+            <button id="btnConfirmResched" class="btn btn-primary btn-sm" type="submit" disabled>Confirmar remarcação</button>
           </div>
         </div>
       </form>
@@ -824,6 +876,10 @@
     };
 
     const TEACHER_EMAIL = "teacher@lkenglishclasses.com.br";
+    const AUTO_MIN_HOURS = 12;   // alinhado a MIN_RESCHEDULE_HOURS no Code.gs
+    const AUTO_HOUR_START = 7;   // 07:00
+    const AUTO_HOUR_END = 21;    // último início em hora cheia (término <= 22:00)
+    const AUTO_MAX_DAYS = 90;    // alinhado a DAYS_BUSY_AHEAD no Code.gs
     const DAY_KEYS_ALL = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
     const DAY_NAMES_ALL = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
     const DAY_SHORT_PORTAL = { seg: "Seg", ter: "Ter", qua: "Qua", qui: "Qui", sex: "Sex", sab: "Sáb" };
@@ -866,6 +922,11 @@
     let reschedTargetClass = null;
     let reschedSlots = [];
     let selectedSlot = null;
+    let reschedMode = "auto";           // "auto" | "request"
+    let reschedForceReqReason = "";     // preenchido quando servidor devolve requiresRequest ou falha de rede
+    let reschedForceReqSticky = false;  // true quando o motivo é da aula atual (não do slot destino)
+    let isRescheduling = false;
+    let lastReschedBanner = null;       // { title, oldTxt, newTxt, emailSent, emailWarning, meetLink }
 
     const $ = (id) => document.getElementById(id);
 
@@ -982,6 +1043,102 @@
     function canModifySchedule() {
       if (isFinanceHidden && !scheduleCfg.allowMinorsReschedule) return false;
       return true;
+    }
+
+    function defaultIsRealHoliday(name) {
+      const n = String(name || "").toLowerCase();
+      if (/mães|maes|pais|namorados|professor|servidor|véspera|vespera|cinzas|sexta-feira de carnaval|sábado de carnaval|sabado de carnaval|domingo de carnaval|domingo de páscoa|domingo de pascoa|após às|apos as|até \d+ horas|ate \d+ horas/.test(n)) {
+        return false;
+      }
+      return true;
+    }
+
+    function mergePublicCalendarData(publicData) {
+      if (!publicData || typeof publicData !== "object") return;
+      const prevHolMap = {};
+      (calendarSnap.holidays || []).forEach((h) => {
+        if (h && h.date) prevHolMap[h.date] = h;
+      });
+      const mergedHolidays = Array.isArray(publicData.holidays)
+        ? publicData.holidays.filter((h) => h && h.date).map((h) => {
+            const prev = prevHolMap[h.date];
+            return {
+              date: h.date,
+              name: String(h.name || "Feriado"),
+              isHoliday: prev ? (prev.isHoliday !== false) : defaultIsRealHoliday(h.name)
+            };
+          })
+        : (calendarSnap.holidays || []);
+      calendarSnap = {
+        updatedAt: publicData.updatedAt || calendarSnap.updatedAt || new Date().toISOString(),
+        timezone: publicData.timezone || calendarSnap.timezone || "America/Sao_Paulo",
+        busyByDate: publicData.busyByDate || calendarSnap.busyByDate || {},
+        recurringBusy: publicData.recurringBusy || calendarSnap.recurringBusy || {},
+        holidays: mergedHolidays
+      };
+    }
+
+    async function refreshPublicSnapshotFromScript() {
+      const url = normalizeScriptUrl(APPS_SCRIPT_URL);
+      if (!url) return false;
+      try {
+        const res = await fetch(url, { redirect: "follow" });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (data && data.busyByDate) {
+          mergePublicCalendarData(data);
+          return true;
+        }
+      } catch (err) {
+        console.warn("Falha ao atualizar snapshot público:", err);
+      }
+      return false;
+    }
+
+    function evaluateSlotAutoEligibility(cls, slot) {
+      if (!cls || !slot) return { auto: false, reason: "Selecione um horário." };
+      if (!normalizeScriptUrl(APPS_SCRIPT_URL)) {
+        return { auto: false, reason: "Agenda ao vivo não configurada — será enviado como solicitação." };
+      }
+      if (!cls.id) {
+        return { auto: false, reason: "Identificador da aula indisponível — será enviado como solicitação." };
+      }
+      const nowMs = Date.now();
+      const minAutoOld = Math.max(AUTO_MIN_HOURS, Number(scheduleCfg.minCancelHours ?? AUTO_MIN_HOURS));
+      const diffOldH = (new Date(cls.startIso).getTime() - nowMs) / 3600000;
+      if (diffOldH < minAutoOld) {
+        return { auto: false, reason: `Faltam menos de ${minAutoOld}h para esta aula — será enviado como solicitação.` };
+      }
+      const [ny, nm, nd] = String(slot.date || "").split("-").map(Number);
+      const [nh, nmin] = String(slot.start || "").split(":").map(Number);
+      if (!ny || !nm || !nd || Number.isNaN(nh) || Number.isNaN(nmin)) {
+        return { auto: false, reason: "Horário inválido." };
+      }
+      const targetStart = new Date(ny, nm - 1, nd, nh, nmin, 0);
+      const durationMin = Math.max(15, Number(cls.durationMinutes) || 60);
+      const targetEnd = new Date(targetStart.getTime() + durationMin * 60000);
+      const diffNewH = (targetStart.getTime() - nowMs) / 3600000;
+      if (diffNewH < AUTO_MIN_HOURS) {
+        return { auto: false, reason: `O novo horário está a menos de ${AUTO_MIN_HOURS}h — será enviado como solicitação.` };
+      }
+      if (targetStart.getTime() > nowMs + AUTO_MAX_DAYS * 86400000) {
+        return { auto: false, reason: `Data além da janela automática (${AUTO_MAX_DAYS} dias) — será enviado como solicitação.` };
+      }
+      if (nmin !== 0) {
+        return { auto: false, reason: "Horário quebrado (bloco de 30 min) — precisa de confirmação do professor." };
+      }
+      if (targetStart.getDay() === 0) {
+        return { auto: false, reason: "Remarcações aos domingos precisam de confirmação do professor." };
+      }
+      const sameDayEnd = targetEnd.getFullYear() === ny && targetEnd.getMonth() === (nm - 1) && targetEnd.getDate() === nd;
+      const endMinOfDay = targetEnd.getHours() * 60 + targetEnd.getMinutes();
+      if (nh < AUTO_HOUR_START || nh > AUTO_HOUR_END || !sameDayEnd || endMinOfDay > (AUTO_HOUR_END + 1) * 60) {
+        return { auto: false, reason: "Fora da janela automática (07:00–22:00) — será enviado como solicitação." };
+      }
+      if (slot.holidayName) {
+        return { auto: false, reason: `A data cai em feriado/recesso (${slot.holidayName}) — será enviado como solicitação.` };
+      }
+      return { auto: true, reason: "" };
     }
 
     function activeHolidayMap() {
@@ -1131,8 +1288,12 @@
         const holTag = holName ? `<span class="badge badge-warn" style="padding:2px 8px; font-size:0.7rem;">⚠ ${esc(holName)}</span>` : "";
         const btns = items.map((s) => {
           const isSel = currentSelected && currentSelected.date === s.date && currentSelected.start === s.start;
-          const cls = `slot-pick-btn${holName ? " hol" : ""}${isSel ? " selected" : ""}`;
-          return `<button type="button" class="${cls}" ${pickAttr}="${esc(`${s.date}|${s.start}|${s.end}|${s.holidayName}`)}">${esc(s.start)}–${esc(s.end)}</button>`;
+          const autoInfo = typeof options.autoCheckFn === "function" ? options.autoCheckFn(s) : null;
+          const isAuto = Boolean(autoInfo && autoInfo.auto);
+          const prefix = isAuto ? "⚡ " : "";
+          const tip = autoInfo ? (isAuto ? "Remarcação automática imediata" : autoInfo.reason) : "";
+          const cls = `slot-pick-btn${holName ? " hol" : (isAuto ? " auto" : "")}${isSel ? " selected" : ""}`;
+          return `<button type="button" class="${cls}" ${tip ? `title="${esc(tip)}" ` : ""}${pickAttr}="${esc(`${s.date}|${s.start}|${s.end}|${s.holidayName}`)}">${prefix}${esc(s.start)}–${esc(s.end)}</button>`;
         }).join("");
         return `
           <div class="slot-group">
@@ -1144,7 +1305,7 @@
 
     function parseSlotKey(key) {
       const parts = String(key || "").split("|");
-      return { date: parts[0] || "", start: parts[1] || "", end: parts[2] || "", holidayName: parts[3] || "" };
+      return { date: parts[0] || "", start: parts[1] || "", end: parts[2] || "", holidayName: parts.slice(3).join("|") };
     }
 
     // Tabs
@@ -1177,6 +1338,48 @@
         : `<span class="muted-sm">Nenhum horário preferido salvo no portal.</span>`;
     }
 
+    function renderReschedSuccessBanner() {
+      const el = $("reschedSuccessBanner");
+      if (!lastReschedBanner) {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+        return;
+      }
+      const b = lastReschedBanner;
+      const meetSafe = safeMeetUrl(b.meetLink);
+      const emailTxt = b.emailSent
+        ? "Enviamos confirmação por e-mail para você e para o professor."
+        : `A agenda já foi atualizada${b.emailWarning ? ", mas houve falha no envio do e-mail automático" : ""}. Se preferir, avise o professor pelo WhatsApp.`;
+      const waFallback = (!b.emailSent && waUrl(`Olá! Acabei de remarcar minha aula (${b.title}) automaticamente pelo portal: de ${b.oldTxt} para ${b.newTxt}.`))
+        ? `<a class="btn btn-sm btn-ok" href="${waUrl(`Olá! Acabei de remarcar minha aula (${b.title}) automaticamente pelo portal: de ${b.oldTxt} para ${b.newTxt}.`)}" target="_blank" rel="noopener noreferrer">Avisar no WhatsApp</a>`
+        : "";
+      const meetBtn = meetSafe
+        ? `<a class="btn btn-sm btn-primary" href="${esc(meetSafe)}" target="_blank" rel="noopener noreferrer">Link do Meet ↗</a>`
+        : "";
+      el.innerHTML = `
+        <div class="banner-row">
+          <div>
+            <strong>⚡ Aula remarcada automaticamente!</strong><br>
+            <span>${esc(b.title)}: de ${esc(b.oldTxt)} → <strong>${esc(b.newTxt)}</strong>.</span><br>
+            <span class="muted-sm" style="color:inherit;">${esc(emailTxt)}</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            ${meetBtn}
+            ${waFallback}
+            <button type="button" id="btnDismissReschedBanner" class="banner-dismiss">Fechar</button>
+          </div>
+        </div>`;
+      el.classList.remove("hidden");
+      const dismissBtn = $("btnDismissReschedBanner");
+      if (dismissBtn) {
+        dismissBtn.onclick = () => {
+          lastReschedBanner = null;
+          el.classList.add("hidden");
+          el.innerHTML = "";
+        };
+      }
+    }
+
     function renderAgendaView() {
       $("blockedBox").classList.add("hidden");
       $("agendaContent").classList.remove("hidden");
@@ -1188,7 +1391,8 @@
 
       $("footerMinHours").textContent = `${minCancel} horas`;
       $("stPolicy").textContent = `${minCancel}h de aviso`;
-      $("stPolicySub").textContent = `Novo horário: ≥ ${minBook}h • janela: ${windowTxt}`;
+      $("stPolicySub").textContent = `Auto: ≥ ${Math.max(AUTO_MIN_HOURS, minCancel)}h, hora cheia (seg–sáb) • Pedidos: ≥ ${minBook}h (${windowTxt})`;
+      renderReschedSuccessBanner();
 
       if (scheduleCfg.studentNotice) {
         $("policyNotice").textContent = scheduleCfg.studentNotice;
@@ -1383,17 +1587,95 @@
       }).join("");
     }
 
-    // Reschedule modal
+    // Reschedule modal (automática via Code.gs rescheduleClass com fallback para scheduleRequests)
+    function setReschedModalBusy(busy) {
+      isRescheduling = busy;
+      $("btnCloseResched").disabled = busy;
+      $("btnCancelResched").disabled = busy;
+      $("rmDateFilter").disabled = busy;
+      $("rmNote").disabled = busy;
+      $("rmSlotGrid").querySelectorAll("button").forEach((b) => { b.disabled = busy; });
+    }
+
+    function showRmStatusAlert(kind, htmlMsg) {
+      const el = $("rmStatusAlert");
+      el.className = `alert alert-${kind}`;
+      el.innerHTML = htmlMsg;
+      el.classList.remove("hidden");
+    }
+
+    function hideRmStatusAlert() {
+      $("rmStatusAlert").classList.add("hidden");
+      $("rmStatusAlert").innerHTML = "";
+    }
+
+    function rebuildReschedSlots(keepFilter = false) {
+      if (!reschedTargetClass) return;
+      const prevFilter = keepFilter ? ($("rmDateFilter").value || "all") : "all";
+      reschedSlots = buildFreeSlots(reschedTargetClass.durationMinutes, reschedTargetClass.date, reschedTargetClass.start);
+      const uniqueDates = [...new Set(reschedSlots.map((s) => s.date))].sort();
+      $("rmDateFilter").innerHTML = `<option value="all">Todas as datas livres (${reschedSlots.length} opções)</option>` +
+        uniqueDates.map((iso) => `<option value="${iso}">${esc(formatDateWithDow(iso))}</option>`).join("");
+      $("rmDateFilter").value = (prevFilter === "all" || uniqueDates.includes(prevFilter)) ? prevFilter : "all";
+      renderSlotGroups($("rmSlotGrid"), reschedSlots, {
+        filterDate: $("rmDateFilter").value,
+        pickAttr: "data-pick-slot",
+        selected: selectedSlot,
+        autoCheckFn: (s) => evaluateSlotAutoEligibility(reschedTargetClass, s)
+      });
+    }
+
+    function syncReschedModalMode() {
+      const summaryEl = $("rmSelectedSummary");
+      const btn = $("btnConfirmResched");
+      const hint = $("rmFooterHint");
+      const titleEl = $("rmModalTitle");
+
+      if (!selectedSlot) {
+        reschedMode = reschedForceReqReason ? "request" : "auto";
+        titleEl.textContent = reschedMode === "auto" ? "Remarcar Aula" : "Solicitar Remarcação";
+        summaryEl.classList.add("hidden");
+        hint.textContent = "Selecione um horário livre acima.";
+        btn.textContent = "Confirmar remarcação";
+        btn.disabled = true;
+        return;
+      }
+
+      const clientCheck = evaluateSlotAutoEligibility(reschedTargetClass, selectedSlot);
+      if (!reschedForceReqReason && clientCheck.auto) {
+        reschedMode = "auto";
+        titleEl.textContent = "Remarcar Aula (Automático)";
+        summaryEl.className = "alert alert-ok";
+        summaryEl.innerHTML = `<strong>⚡ Remarcação automática imediata:</strong> ${esc(formatDateWithDow(selectedSlot.date))} • <strong>${esc(selectedSlot.start)}–${esc(selectedSlot.end)}</strong>.<br><span class="muted-sm" style="color:inherit;">Ao confirmar, apenas esta aula será movida na Google Agenda e ambos receberão e-mail de confirmação.</span>`;
+        summaryEl.classList.remove("hidden");
+        hint.textContent = "Seus horários fixos das demais semanas permanecem iguais.";
+        btn.textContent = "⚡ Confirmar remarcação";
+        btn.disabled = false;
+      } else {
+        const why = reschedForceReqReason || clientCheck.reason;
+        reschedMode = "request";
+        titleEl.textContent = "Solicitar Remarcação";
+        summaryEl.className = "alert alert-warn";
+        summaryEl.innerHTML = `<strong>📨 Envio como solicitação:</strong> ${esc(formatDateWithDow(selectedSlot.date))} • <strong>${esc(selectedSlot.start)}–${esc(selectedSlot.end)}</strong>.<br><span class="muted-sm" style="color:inherit;">${esc(why)}</span>`;
+        summaryEl.classList.remove("hidden");
+        hint.textContent = "O professor recebe seu pedido no painel para confirmar na Google Agenda.";
+        btn.textContent = "Enviar solicitação ao professor";
+        btn.disabled = false;
+      }
+    }
+
     function openReschedModal(idx) {
       const cls = upcomingClasses[idx];
       if (!cls || !canModifySchedule()) return;
       reschedTargetClass = cls;
       selectedSlot = null;
+      reschedMode = "auto";
+      reschedForceReqReason = "";
+      reschedForceReqSticky = false;
 
       $("rmClassInfo").textContent = `Aula atual: ${formatDateWithDow(cls.date)} • ${cls.start}–${cls.end} (${formatDuration(cls.durationMinutes)})`;
       $("rmNote").value = "";
-      $("rmSelectedSummary").classList.add("hidden");
-      $("btnConfirmResched").disabled = true;
+      hideRmStatusAlert();
 
       const realHol = resolveRealHolidayName(cls);
       if (realHol) {
@@ -1403,42 +1685,46 @@
         $("rmHolidayAlert").classList.add("hidden");
       }
 
-      reschedSlots = buildFreeSlots(cls.durationMinutes, cls.date, cls.start);
-      const uniqueDates = [...new Set(reschedSlots.map((s) => s.date))].sort();
-      $("rmDateFilter").innerHTML = `<option value="all">Todas as datas livres (${reschedSlots.length} opções)</option>` +
-        uniqueDates.map((iso) => `<option value="${iso}">${esc(formatDateWithDow(iso))}</option>`).join("");
-
-      renderSlotGroups($("rmSlotGrid"), reschedSlots, { filterDate: "all", pickAttr: "data-pick-slot", selected: null });
+      rebuildReschedSlots(false);
+      syncReschedModalMode();
       $("reschedModal").classList.remove("hidden");
     }
 
     function closeReschedModal() {
+      if (isRescheduling) return;
       $("reschedModal").classList.add("hidden");
       reschedTargetClass = null;
       selectedSlot = null;
+      reschedForceReqReason = "";
+      reschedForceReqSticky = false;
+      hideRmStatusAlert();
     }
 
     $("rmDateFilter").addEventListener("change", () => {
       renderSlotGroups($("rmSlotGrid"), reschedSlots, {
         filterDate: $("rmDateFilter").value,
         pickAttr: "data-pick-slot",
-        selected: selectedSlot
+        selected: selectedSlot,
+        autoCheckFn: (s) => evaluateSlotAutoEligibility(reschedTargetClass, s)
       });
     });
 
     $("rmSlotGrid").addEventListener("click", (e) => {
+      if (isRescheduling) return;
       const btn = e.target.closest("[data-pick-slot]");
       if (!btn) return;
       selectedSlot = parseSlotKey(btn.dataset.pickSlot);
+      if (!reschedForceReqSticky) {
+        reschedForceReqReason = "";
+        hideRmStatusAlert();
+      }
       renderSlotGroups($("rmSlotGrid"), reschedSlots, {
         filterDate: $("rmDateFilter").value,
         pickAttr: "data-pick-slot",
-        selected: selectedSlot
+        selected: selectedSlot,
+        autoCheckFn: (s) => evaluateSlotAutoEligibility(reschedTargetClass, s)
       });
-      const holWarn = selectedSlot.holidayName ? ` (⚠ feriado: ${selectedSlot.holidayName})` : "";
-      $("rmSelectedSummary").textContent = `Novo horário escolhido: ${formatDateWithDow(selectedSlot.date)} • ${selectedSlot.start}–${selectedSlot.end}${holWarn}`;
-      $("rmSelectedSummary").classList.remove("hidden");
-      $("btnConfirmResched").disabled = false;
+      syncReschedModalMode();
     });
 
     $("btnCloseResched").addEventListener("click", closeReschedModal);
@@ -1447,46 +1733,188 @@
       if (e.target === $("reschedModal")) closeReschedModal();
     });
 
-    $("rmForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!reschedTargetClass || !selectedSlot || !canModifySchedule()) return;
-
-      const minCancel = Number(scheduleCfg.minCancelHours ?? 12);
-      const diffH = (new Date(reschedTargetClass.startIso).getTime() - Date.now()) / 3600000;
-      if (diffH < minCancel) {
-        alert(`O prazo mínimo de ${minCancel} horas para solicitar remarcação já expirou.`);
-        closeReschedModal();
-        renderAgendaView();
-        return;
-      }
-
-      $("btnConfirmResched").disabled = true;
-      const realHol = resolveRealHolidayName(reschedTargetClass);
+    async function submitFallbackRequest(cls, slot, noteText) {
+      const realHol = resolveRealHolidayName(cls);
       const reqPayload = {
         uid: currentUser.uid,
         studentName: studentFullName(),
         studentEmail: currentUser.email || "",
-        type: realHol ? "holiday_move" : "reschedule_once",
-        originalSlot: slotLabel(reschedTargetClass),
-        requestedSlot: `${formatDateBR(selectedSlot.date)} ${selectedSlot.start}–${selectedSlot.end}`,
-        studentNote: $("rmNote").value.trim(),
+        type: (realHol || slot.holidayName) ? "holiday_move" : "reschedule_once",
+        originalSlot: slotLabel(cls),
+        requestedSlot: `${formatDateBR(slot.date)} ${slot.start}–${slot.end}`,
+        studentNote: noteText,
         status: "pending",
         teacherNote: "",
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       };
+      const ref = await addDoc(collection(db, "scheduleRequests"), reqPayload);
+      myRequests.unshift({ id: ref.id, ...reqPayload, createdAt: new Date() });
+      setReschedModalBusy(false);
+      closeReschedModal();
+      renderAgendaView();
+      switchTab("tabRequests");
+      showToast("Solicitação de remarcação enviada ao professor!");
+    }
+
+    $("rmForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isRescheduling || !reschedTargetClass || !selectedSlot || !canModifySchedule()) return;
+
+      const cls = reschedTargetClass;
+      const slot = selectedSlot;
+      const noteText = $("rmNote").value.trim();
+
+      // Caminho 1: solicitação manual (ou fallback após requiresRequest/falha de conexão)
+      if (reschedMode === "request") {
+        setReschedModalBusy(true);
+        $("btnConfirmResched").disabled = true;
+        $("btnConfirmResched").textContent = "Enviando solicitação...";
+        try {
+          await submitFallbackRequest(cls, slot, noteText);
+        } catch (err) {
+          console.error(err);
+          setReschedModalBusy(false);
+          showRmStatusAlert("bad", `Não foi possível enviar a solicitação: ${esc(err?.code || err?.message || err)}`);
+          syncReschedModalMode();
+        }
+        return;
+      }
+
+      // Caminho 2: remarcação automática imediata via Code.gs (action: "rescheduleClass")
+      const url = normalizeScriptUrl(APPS_SCRIPT_URL);
+      if (!url) {
+        reschedForceReqReason = "URL da agenda ao vivo não configurada.";
+        reschedForceReqSticky = true;
+        syncReschedModalMode();
+        return;
+      }
+
+      hideRmStatusAlert();
+      setReschedModalBusy(true);
+      $("btnConfirmResched").disabled = true;
+      $("btnConfirmResched").textContent = "Remarcando na agenda...";
 
       try {
-        const ref = await addDoc(collection(db, "scheduleRequests"), reqPayload);
-        myRequests.unshift({ id: ref.id, ...reqPayload, createdAt: new Date() });
-        closeReschedModal();
-        renderAgendaView();
-        switchTab("tabRequests");
-        showToast("Pedido de remarcação enviado ao professor!");
+        const idToken = await auth.currentUser.getIdToken();
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "rescheduleClass",
+            idToken,
+            eventId: cls.id,
+            calendarId: cls.calendarId || "primary",
+            newDate: slot.date,
+            newStart: slot.start,
+            changeType: "single",
+            reason: noteText
+          }),
+          redirect: "follow"
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        // Sucesso: movido automaticamente na Google Agenda!
+        if (data && data.ok === true && data.autoMoved === true) {
+          if (data.publicData) mergePublicCalendarData(data.publicData);
+          if (Array.isArray(data.classes)) {
+            upcomingClasses = data.classes;
+          } else {
+            await loadLiveClasses();
+          }
+
+          const oldTxt = data.old
+            ? `${formatDateBR(data.old.date)} ${data.old.start}–${data.old.end}`
+            : slotLabel(cls);
+          const newTxt = data.updated
+            ? `${formatDateBR(data.updated.date)} ${data.updated.start}–${data.updated.end}`
+            : `${formatDateBR(slot.date)} ${slot.start}–${slot.end}`;
+
+          // Registro opcional em rescheduleLogs (ignora permission-denied caso as regras restrinjam escrita pelo aluno)
+          try {
+            const realHol = resolveRealHolidayName(cls);
+            const logPayload = {
+              uid: currentUser.uid,
+              studentName: studentFullName(),
+              studentEmail: currentUser.email || "",
+              type: realHol ? "holiday_move" : "reschedule_once",
+              eventId: data.updated?.id || cls.id || "",
+              fromDate: data.old?.date || cls.date,
+              fromTime: data.old ? `${data.old.start}–${data.old.end}` : `${cls.start}–${cls.end}`,
+              toDate: data.updated?.date || slot.date,
+              toTime: data.updated ? `${data.updated.start}–${data.updated.end}` : `${slot.start}–${slot.end}`,
+              within12hRule: true,
+              autoMoved: true,
+              note: noteText ? `Automática via portal — ${noteText}` : "Automática via portal",
+              createdAt: serverTimestamp()
+            };
+            const logRef = await addDoc(collection(db, "rescheduleLogs"), logPayload);
+            myLogs.unshift({ id: logRef.id, ...logPayload, createdAt: new Date() });
+          } catch (logErr) {
+            console.warn("Histórico local não gravado em rescheduleLogs:", logErr?.code || logErr?.message || logErr);
+          }
+
+          lastReschedBanner = {
+            title: data.updated?.title || cls.title || "Aula de Inglês",
+            oldTxt,
+            newTxt,
+            emailSent: Boolean(data.emailSent),
+            emailWarning: data.emailWarning || "",
+            meetLink: data.updated?.meetLink || cls.meetLink || ""
+          };
+
+          setReschedModalBusy(false);
+          closeReschedModal();
+          renderAgendaView();
+          switchTab("tabClasses");
+          $("reschedSuccessBanner").scrollIntoView({ behavior: "smooth", block: "center" });
+          showToast(data.message || "Aula remarcada automaticamente!");
+          return;
+        }
+
+        // Fallback: o servidor validou uma exceção e pediu envio como solicitação
+        if (data && data.requiresRequest === true) {
+          const msg = data.error || "Este horário exige confirmação do professor.";
+          reschedForceReqReason = msg;
+          reschedForceReqSticky = ["LESS_THAN_12H", "FIXED_SCHEDULE_REQUIRES_REQUEST", "INVALID_EVENT_TYPE"].includes(data.code);
+          setReschedModalBusy(false);
+          showRmStatusAlert(
+            "warn",
+            `<strong>A aula ainda não foi movida.</strong> ${esc(msg)} Clique em <strong>Enviar solicitação ao professor</strong> abaixo para registrar o pedido com a mesma data e observação.`
+          );
+          syncReschedModalMode();
+          return;
+        }
+
+        // Conflito simultâneo: atualiza os horários livres e mantém o modal aberto
+        if (data && data.code === "SLOT_CONFLICT") {
+          setReschedModalBusy(false);
+          showRmStatusAlert("bad", `<strong>Horário indisponível:</strong> ${esc(data.error || "Este horário acabou de ser ocupado.")} Atualizamos a lista abaixo — escolha outro horário livre.`);
+          selectedSlot = null;
+          await Promise.all([refreshPublicSnapshotFromScript(), loadLiveClasses()]);
+          rebuildReschedSlots(true);
+          syncReschedModalMode();
+          return;
+        }
+
+        // Lock ocupado ou outro erro recuperável
+        setReschedModalBusy(false);
+        const errText = data?.error || "Não foi possível remarcar automaticamente agora.";
+        if (data && ["EVENT_NOT_FOUND", "EVENT_CANCELLED", "EVENT_PAST"].includes(data.code)) {
+          await loadLiveClasses();
+          renderAgendaView();
+          selectedSlot = null;
+        }
+        showRmStatusAlert("bad", esc(errText));
+        syncReschedModalMode();
       } catch (err) {
         console.error(err);
-        alert(`Não foi possível enviar o pedido: ${err?.code || ""} ${err?.message || err}`.trim());
-        $("btnConfirmResched").disabled = false;
+        setReschedModalBusy(false);
+        reschedForceReqReason = "Não foi possível concluir a remarcação automática por falha de conexão. Clique abaixo para enviar como solicitação ao professor.";
+        reschedForceReqSticky = false;
+        showRmStatusAlert("warn", `<strong>Falha na conexão com a agenda ao vivo.</strong> ${esc(reschedForceReqReason)}`);
+        syncReschedModalMode();
       }
     });
 
