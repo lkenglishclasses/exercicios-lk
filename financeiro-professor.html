@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LK English Classes — Financeiro (Professor)</title>
   <link rel="icon" type="image/jpeg" href="./logo-lk.jpg" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <style>
     :root {
       --bg: #f6f7fa;
@@ -430,6 +431,57 @@
     }
     .date-chip input { accent-color: var(--primary); }
 
+
+    /* Statement Importer */
+    .dropzone {
+      border: 2px dashed #b9c8e4;
+      border-radius: 16px;
+      background: #f7faff;
+      padding: 22px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      margin-bottom: 14px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      background: #eef4ff;
+      border-color: var(--primary);
+    }
+    .opt-box {
+      background: #fafbfd;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .imp-row-dim { opacity: 0.62; background: #fafbfd; }
+    .imp-sel {
+      min-width: 170px;
+      max-width: 240px;
+      padding: 5px 8px;
+      font-size: 0.81rem;
+      border-radius: 8px;
+    }
+    .imp-sel-sm {
+      min-width: 138px;
+      padding: 5px 7px;
+      font-size: 0.79rem;
+      border-radius: 8px;
+    }
+    .imp-month-inp {
+      width: 118px;
+      padding: 4px 6px;
+      font-size: 0.79rem;
+      border-radius: 8px;
+    }
+    .imp-kpi-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
     @media (max-width: 960px) {
       .shell { grid-template-columns: 1fr; }
       .sidebar { position: static; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
@@ -496,6 +548,7 @@
     <section>
       <div class="pill-tabs">
         <button class="pill-tab active" data-tab="tabPayments" type="button">Mensalidades</button>
+        <button class="pill-tab" data-tab="tabImport" type="button">Importar Extrato</button>
         <button class="pill-tab" data-tab="tabBilling" type="button">Alunos & Regras</button>
         <button class="pill-tab" data-tab="tabCalendar" type="button">Feriados & Agenda</button>
         <button class="pill-tab" data-tab="tabSettings" type="button">Configurações</button>
@@ -569,6 +622,112 @@
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      <!-- TAB: IMPORTAR EXTRATO (PICPAY PJ) -->
+      <div id="tabImport" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <div>
+              <h2>Importar Extrato PicPay PJ</h2>
+              <p class="card-sub" style="margin-bottom:0;">Envie o arquivo <code>.xlsx</code>, <code>.xls</code> ou <code>.csv</code> (aceita tanto a planilha copiada direto da tela do PicPay PJ quanto extratos tabulares), ou cole o texto abaixo.</p>
+            </div>
+            <div class="toolbar-group">
+              <label class="fl" for="impYear" style="margin:0; font-weight:600; color:var(--muted);">Ano padrão:</label>
+              <input id="impYear" class="input" type="number" min="2020" max="2035" value="2026" style="width:92px; padding:6px 9px;" />
+            </div>
+          </div>
+
+          <div id="impDropZone" class="dropzone" role="button" tabindex="0">
+            <div style="font-size:1.5rem; margin-bottom:4px;">📥</div>
+            <div style="font-weight:700; color:var(--primary); margin-bottom:3px;">Clique para escolher ou arraste o extrato PicPay PJ (.xlsx, .xls, .csv, .txt)</div>
+            <div class="muted-sm">Tudo é processado localmente no navegador — nada é gravado antes da sua confirmação.</div>
+            <input id="impFileInput" type="file" accept=".xlsx,.xls,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" />
+          </div>
+
+          <details id="impPasteDetails" style="margin-bottom:14px;">
+            <summary style="cursor:pointer; font-size:0.86rem; font-weight:600; color:var(--primary);">Alternativa: colar texto copiado direto da tela do PicPay PJ (Ctrl+C / Ctrl+V)</summary>
+            <div style="margin-top:8px;">
+              <textarea id="impPasteInput" class="input" rows="5" placeholder="No PicPay PJ → Extrato → filtre Entradas e período → copie a lista e cole aqui..."></textarea>
+              <div style="display:flex; gap:8px; margin-top:8px;">
+                <button id="btnParsePaste" class="btn btn-sm btn-primary" type="button">Analisar texto colado</button>
+                <button id="btnClearPaste" class="btn btn-sm" type="button">Limpar texto</button>
+              </div>
+            </div>
+          </details>
+
+          <div id="impFileInfo" class="alert alert-ok hidden"></div>
+          <div id="impWarnInfo" class="alert alert-warn hidden"></div>
+
+          <div class="opt-box">
+            <div class="field-row-3">
+              <div class="field" style="margin-bottom:0;">
+                <label class="fl" for="impMode">Modo de importação</label>
+                <select id="impMode" class="input">
+                  <option value="settle_and_create">Baixar abertas + lançar retroativo (Pago)</option>
+                  <option value="settle_only">Somente dar baixa em cobranças abertas</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label class="fl" for="impMonthFilter">Filtrar competência</label>
+                <select id="impMonthFilter" class="input">
+                  <option value="all">Todos os meses do arquivo</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label class="fl" for="impStatusFilter">Mostrar linhas</label>
+                <select id="impStatusFilter" class="input">
+                  <option value="all">Todas (conforme opções)</option>
+                  <option value="actionable">Somente pendentes de ação</option>
+                  <option value="needs_review">Somente revisar / sem vínculo</option>
+                  <option value="already">Já pagos / importados</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:12px;">
+              <label class="check-item">
+                <input id="impShowIgnored" type="checkbox" />
+                <span class="muted-sm">Mostrar transferências próprias, estornos e devoluções</span>
+              </label>
+              <label class="check-item">
+                <input id="impSaveAliases" type="checkbox" checked />
+                <span class="muted-sm">Salvar nomes de pagadores na ficha do aluno (para reconhecer automaticamente nos próximos meses)</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="impPreviewWrap" class="hidden">
+            <div id="impSummaryAlert" class="alert alert-info"></div>
+            <div class="imp-kpi-bar">
+              <button id="btnImpCheckReady" class="btn btn-sm" type="button">Marcar prontas</button>
+              <button id="btnImpUncheckAll" class="btn btn-sm" type="button">Desmarcar todas</button>
+              <button id="btnImpClear" class="btn btn-sm" type="button">Limpar prévia</button>
+            </div>
+            <div class="table-wrap" style="max-height:520px; overflow-y:auto; border:1px solid var(--border); border-radius:12px; margin-bottom:14px;">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th style="width:36px;">Sel.</th>
+                    <th>Data / Hora</th>
+                    <th>Pagador (Extrato)</th>
+                    <th style="text-align:right;">Valor</th>
+                    <th>Situação</th>
+                    <th>Aluno vinculado</th>
+                    <th>Competência</th>
+                    <th>Ação ao aplicar</th>
+                  </tr>
+                </thead>
+                <tbody id="impPreviewBody"></tbody>
+              </table>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <button id="btnApplyImport" class="btn btn-primary" type="button">Aplicar lançamentos selecionados</button>
+              <span id="impApplyProgress" class="muted-sm"></span>
+            </div>
+          </div>
+
+          <div id="impResultBox" class="hidden" style="margin-top:14px;"></div>
         </div>
       </div>
 
@@ -882,6 +1041,11 @@
             <label class="fl" for="bpPayerEmail">E-mail do pagador</label>
             <input id="bpPayerEmail" class="input" type="email" />
           </div>
+        </div>
+
+        <div class="field">
+          <label class="fl" for="bpPayerAliases">Outros nomes PIX reconhecidos na importação <span class="muted-sm" style="font-weight:400;">(separados por vírgula)</span></label>
+          <input id="bpPayerAliases" class="input" type="text" placeholder="Ex.: GUILHERME DA SILVA PESSANHA, SUZETE FORTUNATO SILVA" />
         </div>
 
         <div class="field-row">
@@ -1431,7 +1595,7 @@
       btn.addEventListener("click", () => {
         const target = btn.dataset.tab;
         document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
-        ["tabPayments", "tabBilling", "tabCalendar", "tabSettings"].forEach((id) => {
+        ["tabPayments", "tabImport", "tabBilling", "tabCalendar", "tabSettings"].forEach((id) => {
           $(id).classList.toggle("hidden", id !== target);
         });
       });
@@ -1504,6 +1668,9 @@
         renderCalendar();
         renderBillingTable();
         renderPaymentsTable();
+        if (typeof rebuildStatementMatches === "function" && impRawTxs.length) {
+          rebuildStatementMatches();
+        }
       } catch (err) {
         console.error(err);
         alert("Erro ao carregar dados financeiros no Firestore. Confira as Regras publicadas.");
@@ -1850,6 +2017,7 @@
       $("bpReceiptLink").classList.remove("hidden");
       $("bpPayerPhone").value = bp.payerPhone || "";
       $("bpPayerEmail").value = bp.payerEmail || "";
+      $("bpPayerAliases").value = Array.isArray(bp.payerAliases) ? bp.payerAliases.join(", ") : "";
       $("bpPreferredMethod").value = bp.preferredMethod || "PIX";
       $("bpNotes").value = bp.notes || "";
       $("bpHideStudent").checked = Boolean(bp.hideFromStudent);
@@ -1897,6 +2065,7 @@
         payerRelation: $("bpPayerRelation").value.trim(),
         payerPhone: $("bpPayerPhone").value.trim(),
         payerEmail: $("bpPayerEmail").value.trim(),
+        payerAliases: $("bpPayerAliases").value.split(",").map((s) => s.trim()).filter(Boolean),
         preferredMethod: $("bpPreferredMethod").value,
         notes: $("bpNotes").value.trim(),
         hideFromStudent: hideFlag,
@@ -2401,7 +2570,7 @@
       const rows = payments
         .filter((x) => x.competence === comp)
         .sort((a, b) => studentName(a.uid).localeCompare(studentName(b.uid), "pt-BR"));
-      const headers = ["Competência", "Aluno", "Pagador", "CPF/CNPJ Pagador", "Aulas", "Duração (min)", "Valor (R$)", "Vencimento", "Status", "Data Pagamento", "Método", "Observação PIX", "Oculto Aluno", "NFS-e Nº", "Chave NFS-e"];
+      const headers = ["Competência", "Aluno", "Pagador", "CPF/CNPJ Pagador", "Aulas", "Duração (min)", "Valor (R$)", "Vencimento", "Status", "Data Pagamento", "Método", "Observação PIX", "Oculto Aluno", "NFS-e Nº", "Chave NFS-e", "Chave PicPay"];
       const body = rows.map((x) => {
         const st = effectivePaymentStatus(x);
         const stTxt = st === "paid" ? "Pago" : st === "overdue" ? "Em atraso" : st === "cancelled" ? "Isento/Cancelado" : "Em aberto";
@@ -2410,7 +2579,7 @@
           x.competence, studentName(x.uid), x.payerName || "", bp.payerCpf ? formatDoc(bp.payerCpf) : "", x.classCount ?? "", x.durationMinutes ?? "",
           Number(x.amount || 0).toFixed(2).replace(".", ","), formatDateBR(x.dueDate), stTxt,
           x.paidAt ? formatDateBR(x.paidAt) : "", x.paymentMethod || "", x.receiptNote || "", x.hideFromStudent ? "Sim" : "Não",
-          x.nfseNumber || "", x.nfseAccessKey || ""
+          x.nfseNumber || "", x.nfseAccessKey || "", x.picpayTxKey || ""
         ].map(csvCell).join(";");
       });
       const csv = "\uFEFF" + [headers.map(csvCell).join(";"), ...body].join("\r\n");
@@ -2421,6 +2590,881 @@
       a.download = `financeiro-lk-${comp}.csv`;
       a.click();
       URL.revokeObjectURL(url);
+    });
+
+    // ============================================================
+    // IMPORTAR EXTRATO (PICPAY PJ — TELA COPIADA + CSV/XLSX TABULAR)
+    // ============================================================
+    let impRawTxs = [];
+    let impRows = [];
+    let impSourceLabel = "";
+    let impApplying = false;
+
+    const IMP_MONTHS = {
+      janeiro: 1, jan: 1, fevereiro: 2, fev: 2, marco: 3, "março": 3, mar: 3,
+      abril: 4, abr: 4, maio: 5, mai: 5, junho: 6, jun: 6, julho: 7, jul: 7,
+      agosto: 8, ago: 8, setembro: 9, set: 9, outubro: 10, out: 10,
+      novembro: 11, nov: 11, dezembro: 12, dez: 12
+    };
+    const NAME_STOP = new Set(["de", "da", "do", "dos", "das", "e", "del", "jr", "junior", "filho", "neto"]);
+
+    function impNorm(s) {
+      return String(s ?? "")
+        .replace(/\u00a0/g, " ")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function impMaskPersonalCpf(s) {
+      // Mask 11-digit personal CPF sequences before displaying/storing (keeps public CNPJ intact)
+      return String(s ?? "").replace(/\b(\d{3})\d{6}(\d{2})\b/g, "$1.***.***-$2");
+    }
+
+    function impSimpleHash(str) {
+      let h = 2166136261 >>> 0;
+      const s = String(str || "");
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h.toString(16).padStart(8, "0");
+    }
+
+    function impMakeTxKey(dateIso, timeStr, amount, payerRaw, extId = "") {
+      if (extId) return `ppid_${impSimpleHash(extId)}`;
+      const tClean = String(timeStr || "00:00").replace(":", "");
+      const cents = Math.round(Number(amount || 0) * 100);
+      const h = impSimpleHash(`${dateIso}|${timeStr || "00:00"}|${cents}|${impNorm(payerRaw)}`);
+      return `pp_${dateIso.replace(/-/g, "")}_${tClean}_${cents}_${h}`;
+    }
+
+    function impParseBrl(val) {
+      if (typeof val === "number" && Number.isFinite(val)) return val;
+      const raw = String(val ?? "").replace(/\u00a0/g, " ").trim();
+      if (!raw) return null;
+      const neg = /^-|\(\s*R?\$?/.test(raw) || raw.includes("- R$") || raw.includes("-R$");
+      const m = raw.match(/([\d\.]+,\d{2}|\d+\.\d{2}|\d+)/);
+      if (!m) return null;
+      let numStr = m[1];
+      if (numStr.includes(",")) {
+        numStr = numStr.replace(/\./g, "").replace(",", ".");
+      }
+      const n = Number(numStr);
+      if (!Number.isFinite(n)) return null;
+      return neg ? -Math.abs(n) : n;
+    }
+
+    function impParseDateHeader(line, fallbackYear) {
+      const s = String(line ?? "").replace(/\u00a0/g, " ").trim().toLowerCase();
+      const m = s.match(/^(\d{1,2})\s+de\s+([a-zç]+)(?:\s+de\s+(\d{4}))?$/);
+      if (!m || !IMP_MONTHS[m[2]]) return "";
+      const y = m[3] ? Number(m[3]) : (fallbackYear || 2026);
+      const mo = IMP_MONTHS[m[2]];
+      const dy = Number(m[1]);
+      return `${String(y).padStart(4, "0")}-${String(mo).padStart(2, "0")}-${String(dy).padStart(2, "0")}`;
+    }
+
+    function impParseAnyDate(val, fallbackYear) {
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return toISO(val.getFullYear(), val.getMonth() + 1, val.getDate());
+      }
+      if (typeof val === "number" && val > 20000 && val < 90000 && window.XLSX?.SSF?.parse_date_code) {
+        const dc = window.XLSX.SSF.parse_date_code(val);
+        if (dc && dc.y && dc.m && dc.d) return toISO(dc.y, dc.m, dc.d);
+      }
+      const s = String(val ?? "").replace(/\u00a0/g, " ").trim();
+      if (!s) return "";
+      const isoM = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoM) return toISO(Number(isoM[1]), Number(isoM[2]), Number(isoM[3]));
+      const brM = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (brM) {
+        let y = Number(brM[3]);
+        if (y < 100) y += 2000;
+        return toISO(y, Number(brM[2]), Number(brM[1]));
+      }
+      return impParseDateHeader(s, fallbackYear);
+    }
+
+    function impDetectYear(lines) {
+      for (const ln of lines.slice(0, 60)) {
+        const s = String(ln ?? "");
+        const m = s.match(/\b\d{1,2}\/[a-zç]{3}\/(\d{4})\s*(?:a|à|\-)\s*\d{1,2}\/[a-zç]{3}\/(\d{4})/i);
+        if (m) return Number(m[2]);
+        const m2 = s.match(/\b(202[0-9]|203[0-5])\b/);
+        if (m2 && /filtro|per[ií]odo|extrato/i.test(s)) return Number(m2[1]);
+      }
+      return Number($("impYear").value) || new Date().getFullYear();
+    }
+
+    function impIsPicPayScreenLines(lines) {
+      const hasMarker = lines.some((l) => /últimas movimentações|ultimas movimentacoes/i.test(String(l || "")));
+      const hasDateHdr = lines.some((l) => /^\d{1,2}\s+de\s+[a-zç]+/i.test(String(l || "").trim()));
+      const hasTime = lines.some((l) => /^\d{2}h\d{2}$/i.test(String(l || "").trim()));
+      return (hasMarker || hasDateHdr) && hasTime;
+    }
+
+    function parsePicPayScreen(rawLines, forcedYear) {
+      const lines = rawLines
+        .map((x) => String(x ?? "").replace(/\u00a0/g, " ").trim())
+        .filter((x) => x.length > 0);
+      const year = forcedYear || impDetectYear(lines);
+      const startMarker = lines.findIndex((l) => /últimas movimentações|ultimas movimentacoes/i.test(l));
+      let i = startMarker >= 0 ? startMarker + 1 : 0;
+
+      const txs = [];
+      const warnings = [];
+      let curDate = "";
+      let repTotal = null;
+      let accTotal = 0;
+
+      const flushDay = () => {
+        if (curDate && repTotal !== null && Math.abs(accTotal - repTotal) > 0.02) {
+          warnings.push(`${formatDateBR(curDate)}: soma ${formatBRL(accTotal)} vs. subtotal PicPay ${formatBRL(repTotal)}`);
+        }
+      };
+
+      const isTimeTok = (s) => /^\d{2}h\d{2}$/i.test(s || "");
+      const isMoneyTok = (s) => /^[+-]?\s*R\$\s*[\d\.]+,\d{2}$/i.test(s || "");
+      const isTxTypeTok = (s) => /^(pix recebido|estorno|pix devolvido|pix enviado|pagamento|transfer[êe]ncia|tarifa|rendimento)/i.test(s || "");
+
+      while (i < lines.length) {
+        const s = lines[i];
+        const dt = impParseDateHeader(s, year);
+        if (dt) {
+          flushDay();
+          curDate = dt;
+          repTotal = null;
+          accTotal = 0;
+          if (lines[i + 1] === "•" && isMoneyTok(lines[i + 2])) {
+            repTotal = Math.abs(impParseBrl(lines[i + 2]) || 0);
+            i += 3;
+          } else if (isMoneyTok(lines[i + 1])) {
+            repTotal = Math.abs(impParseBrl(lines[i + 1]) || 0);
+            i += 2;
+          } else {
+            i += 1;
+          }
+          continue;
+        }
+        if (!curDate) { i++; continue; }
+
+        if (/^pix recebido$/i.test(s) && i + 4 < lines.length && isTimeTok(lines[i + 3]) && isMoneyTok(lines[i + 4])) {
+          const payerRaw = lines[i + 1];
+          const bank = lines[i + 2];
+          const time = lines[i + 3].toLowerCase().replace("h", ":");
+          const amount = impParseBrl(lines[i + 4]);
+          txs.push({
+            date: curDate, time, month: curDate.slice(0, 7),
+            type: "Pix recebido", payerRaw, payerDisplay: impMaskPersonalCpf(payerRaw),
+            bank, amount: Math.abs(amount || 0), extId: "",
+            key: impMakeTxKey(curDate, time, Math.abs(amount || 0), payerRaw)
+          });
+          accTotal += Math.abs(amount || 0);
+          i += 5;
+          continue;
+        }
+
+        if (/^(estorno|pix devolvido)$/i.test(s) && i + 3 < lines.length && isTimeTok(lines[i + 2]) && isMoneyTok(lines[i + 3])) {
+          const detail = lines[i + 1];
+          const time = lines[i + 2].toLowerCase().replace("h", ":");
+          const amount = Math.abs(impParseBrl(lines[i + 3]) || 0);
+          txs.push({
+            date: curDate, time, month: curDate.slice(0, 7),
+            type: s, payerRaw: detail, payerDisplay: impMaskPersonalCpf(detail),
+            bank: detail, amount, extId: "",
+            key: impMakeTxKey(curDate, time, amount, detail)
+          });
+          accTotal += amount;
+          i += 4;
+          continue;
+        }
+
+        // Generic fallback for debit / other PicPay screen entries (ignored safely)
+        if (isTxTypeTok(s)) {
+          let j = i + 1;
+          while (j < lines.length && j < i + 6 && !isTimeTok(lines[j])) j++;
+          if (j + 1 < lines.length && isTimeTok(lines[j]) && isMoneyTok(lines[j + 1])) {
+            const detail = lines.slice(i + 1, j).join(" — ");
+            const time = lines[j].toLowerCase().replace("h", ":");
+            const rawAmt = impParseBrl(lines[j + 1]) || 0;
+            const isOut = /enviado|pagamento|d[eé]bito|tarifa|saque/i.test(s) || rawAmt < 0;
+            if (!isOut && rawAmt > 0) {
+              txs.push({
+                date: curDate, time, month: curDate.slice(0, 7),
+                type: s, payerRaw: detail || s, payerDisplay: impMaskPersonalCpf(detail || s),
+                bank: "", amount: Math.abs(rawAmt), extId: "",
+                key: impMakeTxKey(curDate, time, Math.abs(rawAmt), detail || s)
+              });
+            }
+            if (isMoneyTok(lines[j + 1])) accTotal += rawAmt;
+            i = j + 2;
+            continue;
+          }
+        }
+        i += 1;
+      }
+      flushDay();
+      return { txs, warnings, detectedYear: year, format: "PicPay PJ (texto copiado da tela)" };
+    }
+
+    function impSplitCsv(text) {
+      const clean = String(text || "").replace(/^\uFEFF/, "");
+      const firstLine = clean.split(/\r?\n/).find((l) => l.trim().length > 0) || "";
+      const cSemi = (firstLine.match(/;/g) || []).length;
+      const cComma = (firstLine.match(/,/g) || []).length;
+      const cTab = (firstLine.match(/\t/g) || []).length;
+      const delim = (cTab > cSemi && cTab > cComma) ? "\t" : (cSemi >= cComma ? ";" : ",");
+      const rows = [];
+      let row = [], cell = "", inQ = false;
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (inQ) {
+          if (ch === '"') { if (clean[i + 1] === '"') { cell += '"'; i++; } else inQ = false; }
+          else cell += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === delim) { row.push(cell); cell = ""; }
+          else if (ch === "\r") { if (clean[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+          else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+          else cell += ch;
+        }
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter((r) => r.some((v) => String(v ?? "").trim() !== ""));
+    }
+
+    function parseTabularStatement(matrix, fallbackYear) {
+      // Find header row in first 15 lines
+      let hdrIdx = -1;
+      const colMap = {};
+      const aliases = {
+        date: ["data", "date", "dt", "data hora", "data movimento", "data lancamento", "data da transacao"],
+        time: ["hora", "time", "horario"],
+        type: ["tipo", "movimentacao", "operacao", "natureza", "evento", "categoria"],
+        payer: ["pagador", "nome", "contraparte", "descricao", "historico", "origem", "remetente", "cliente", "destinatario", "titulo"],
+        bank: ["banco", "instituicao", "ispb"],
+        amount: ["valor", "quantia", "montante", "valor r", "amount", "credito"],
+        extId: ["id", "identificador", "autenticacao", "e2e", "endtoend", "codigo", "transacao", "nsu", "doc"]
+      };
+      for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+        const row = matrix[r] || [];
+        const temp = {};
+        row.forEach((rawH, ci) => {
+          const h = impNorm(rawH);
+          if (!h) return;
+          for (const [f, list] of Object.entries(aliases)) {
+            if (temp[f] === undefined && list.some((a) => h === a || h.includes(a))) {
+              temp[f] = ci;
+              break;
+            }
+          }
+        });
+        if (temp.date !== undefined && temp.amount !== undefined) {
+          hdrIdx = r;
+          Object.assign(colMap, temp);
+          break;
+        }
+      }
+      if (hdrIdx < 0) {
+        return { txs: [], warnings: ["Cabeçalho tabular não reconhecido (esperado colunas Data e Valor)."], detectedYear: fallbackYear, format: "Desconhecido" };
+      }
+
+      const txs = [];
+      let skippedOut = 0;
+      for (let r = hdrIdx + 1; r < matrix.length; r++) {
+        const row = matrix[r] || [];
+        const dateVal = row[colMap.date];
+        const dateIso = impParseAnyDate(dateVal, fallbackYear);
+        if (!dateIso) continue;
+        const amt = impParseBrl(row[colMap.amount]);
+        if (amt === null || amt === 0) continue;
+        const typeStr = colMap.type !== undefined ? String(row[colMap.type] ?? "").trim() : "Pix recebido";
+        if (amt < 0 || /sa[ií]da|d[eé]bito|enviado|tarifa|saque/i.test(typeStr)) {
+          skippedOut++;
+          continue;
+        }
+        let timeStr = colMap.time !== undefined ? String(row[colMap.time] ?? "").trim() : "";
+        if (!timeStr && typeof dateVal === "string") {
+          const tm = dateVal.match(/\b(\d{1,2})[:h](\d{2})\b/);
+          if (tm) timeStr = `${tm[1].padStart(2, "0")}:${tm[2]}`;
+        }
+        timeStr = timeStr.replace(/h/i, ":").slice(0, 5);
+        const payerRaw = colMap.payer !== undefined ? String(row[colMap.payer] ?? "").replace(/\u00a0/g, " ").trim() : typeStr;
+        const bank = colMap.bank !== undefined ? String(row[colMap.bank] ?? "").trim() : "";
+        const extId = colMap.extId !== undefined ? String(row[colMap.extId] ?? "").trim() : "";
+        txs.push({
+          date: dateIso, time: timeStr || "00:00", month: dateIso.slice(0, 7),
+          type: typeStr || "Pix recebido", payerRaw, payerDisplay: impMaskPersonalCpf(payerRaw),
+          bank, amount: Math.abs(amt), extId,
+          key: impMakeTxKey(dateIso, timeStr || "00:00", Math.abs(amt), payerRaw, extId)
+        });
+      }
+      const warnings = skippedOut ? [`${skippedOut} lançamento(s) de saída/débito foram ignorados automaticamente.`] : [];
+      return { txs, warnings, detectedYear: fallbackYear, format: "Planilha tabular (CSV/XLSX)" };
+    }
+
+    function impIsOwnTransfer(tx) {
+      const pn = impNorm(tx.payerRaw);
+      const pdig = String(tx.payerRaw || "").replace(/\D/g, "");
+      if (pn.includes("leonardo da silva costa")) return true;
+      if (pdig.includes("30628031")) return true; // Public MEI CNPJ root
+      const holder = impNorm(financeCfg.pixHolder || "");
+      if (holder && holder.length >= 6 && pn.includes(holder)) return true;
+      const cfgKeyDigits = String(financeCfg.pixKey || "").replace(/\D/g, "");
+      if (cfgKeyDigits && cfgKeyDigits.length >= 8 && pdig.includes(cfgKeyDigits)) return true;
+      return false;
+    }
+
+    function impIsRefund(tx) {
+      return /estorno|devolvido|reembolso|cashback|rendimento/i.test(String(tx.type || "")) ||
+        /cartao picpay|pix devolvido/i.test(impNorm(tx.payerRaw));
+    }
+
+    function impTokens(s) {
+      return impNorm(s).split(" ").filter((w) => w.length >= 3 && !NAME_STOP.has(w));
+    }
+
+    function impMatchStudent(tx) {
+      const pn = impNorm(tx.payerRaw);
+      if (!pn) return { uid: "", confidence: "none", reason: "" };
+
+      // 1. Exact alias or billing payerName
+      for (const p of profiles) {
+        const bp = billingMap[p.uid];
+        if (!bp) continue;
+        if (Array.isArray(bp.payerAliases)) {
+          if (bp.payerAliases.some((a) => impNorm(a) && impNorm(a) === pn)) {
+            return { uid: p.uid, confidence: "exact", reason: "Pagador salvo na ficha" };
+          }
+        }
+        if (bp.payerName && impNorm(bp.payerName) === pn) {
+          return { uid: p.uid, confidence: "exact", reason: "Nome do pagador na ficha" };
+        }
+      }
+
+      // 2. Exact student name or first+last tokens
+      const pToks = new Set(impTokens(pn));
+      for (const p of profiles) {
+        const fn = impNorm(p.firstName || "");
+        const ln = impNorm(p.lastName || "");
+        const full = impNorm(`${p.firstName || ""} ${p.lastName || ""}`);
+        if (full && full === pn) {
+          return { uid: p.uid, confidence: "exact", reason: "Nome exato do aluno" };
+        }
+        if (fn && ln) {
+          const lnToks = impTokens(ln);
+          const firstMatch = pToks.has(fn);
+          const lastMatch = lnToks.some((t) => pToks.has(t));
+          if (firstMatch && lastMatch) {
+            return { uid: p.uid, confidence: "exact", reason: "Nome e sobrenome coincidem" };
+          }
+        }
+      }
+
+      // 3. Soft suggestion: e-mail prefix (e.g. suzetefono -> Suzete!) OR unique active surname (e.g. Pessanha -> Nicolas, Bezerra -> Thais)
+      const activeFirst = [...profiles].sort((a, b) => ((a.accountStatus || "active") === "active" ? -1 : 1) - ((b.accountStatus || "active") === "active" ? -1 : 1));
+      for (const p of activeFirst) {
+        if ((p.accountStatus || "active") !== "active") continue;
+        const emailUser = impNorm(String(p.email || "").split("@")[0]);
+        if (emailUser.length >= 5) {
+          for (const tk of pToks) {
+            if (tk.length >= 5 && emailUser.startsWith(tk)) {
+              return { uid: p.uid, confidence: "suggest", reason: `Sugestão pelo e-mail (${p.email})` };
+            }
+          }
+        }
+      }
+
+      // Unique active student sharing surname
+      const activeSurnameHits = [];
+      for (const p of profiles) {
+        if ((p.accountStatus || "active") !== "active") continue;
+        const lnToks = impTokens(p.lastName || "");
+        const common = lnToks.filter((t) => t.length >= 4 && pToks.has(t));
+        if (common.length) activeSurnameHits.push({ uid: p.uid, tok: common[0] });
+      }
+      if (activeSurnameHits.length === 1) {
+        return { uid: activeSurnameHits[0].uid, confidence: "suggest", reason: `Sugestão por sobrenome (${activeSurnameHits[0].tok})` };
+      }
+
+      // 4. Suspended/inactive student matching first+surname check already done above; check partial 1st token + last
+      return { uid: "", confidence: "none", reason: "" };
+    }
+
+    function impEvaluateRow(tx, mode) {
+      const own = impIsOwnTransfer(tx);
+      const refund = impIsRefund(tx);
+      const isNonClass = own || refund;
+      const m = isNonClass ? { uid: "", confidence: "none", reason: "" } : impMatchStudent(tx);
+
+      // Check exact re-import first
+      const exactKeyPay = payments.find((x) => x.picpayTxKey && x.picpayTxKey === tx.key);
+      if (exactKeyPay) {
+        return {
+          ...tx, own, refund, isNonClass,
+          uid: exactKeyPay.uid,
+          confidence: "exact",
+          reason: "Chave PicPay já importada",
+          state: "imported",
+          targetPayId: exactKeyPay.id,
+          action: "skip",
+          targetMonth: exactKeyPay.competence || tx.month,
+          selected: false
+        };
+      }
+
+      let state = "unmatched";
+      let targetPayId = "";
+      let action = "skip";
+      let selected = false;
+      const uid = m.uid;
+      const bp = uid ? (billingMap[uid] || {}) : {};
+      const isVip = Boolean(bp.isVip);
+
+      if (isNonClass) {
+        state = refund ? "refund" : "own";
+        action = "skip";
+        selected = false;
+      } else if (uid) {
+        const stuPays = payments.filter((x) => x.uid === uid && x.competence === tx.month);
+        // Check already-paid manual entry (e.g., December launched manually!)
+        const alreadyPaid = stuPays.find((x) => x.status === "paid" && Math.abs(Number(x.amount || 0) - tx.amount) < 0.02);
+        const alreadyPaidSameDay = payments.find((x) => x.uid === uid && x.status === "paid" && x.paidAt === tx.date && Math.abs(Number(x.amount || 0) - tx.amount) < 0.02);
+        if (alreadyPaid || alreadyPaidSameDay) {
+          const matchedPaid = alreadyPaid || alreadyPaidSameDay;
+          state = "already_paid";
+          targetPayId = matchedPaid.id;
+          action = "skip";
+          selected = false;
+        } else {
+          const openPay = stuPays.find((x) => x.status !== "paid" && x.status !== "cancelled");
+          if (openPay) {
+            targetPayId = openPay.id;
+            const sameAmt = Math.abs(Number(openPay.amount || 0) - tx.amount) < 0.02;
+            state = sameAmt ? "match_open" : "diff_open";
+            action = sameAmt ? "settle" : "settle_update";
+            selected = (m.confidence === "exact" && sameAmt && !isVip);
+          } else if (mode === "settle_and_create") {
+            state = isVip ? "vip_review" : (m.confidence === "exact" ? "create_ready" : "suggest");
+            action = "create_paid";
+            selected = (m.confidence === "exact" && !isVip);
+          } else {
+            state = "no_open";
+            action = "skip";
+            selected = false;
+          }
+        }
+      }
+
+      return {
+        ...tx, own, refund, isNonClass,
+        uid,
+        confidence: m.confidence,
+        reason: m.reason,
+        isVip,
+        state,
+        targetPayId,
+        action,
+        targetMonth: tx.month,
+        selected
+      };
+    }
+
+    function rebuildStatementMatches() {
+      const mode = $("impMode").value;
+      impRows = impRawTxs.map((tx) => impEvaluateRow(tx, mode));
+
+      // Populate month filter dropdown keeping selection if valid
+      const prevMo = $("impMonthFilter").value || "all";
+      const months = [...new Set(impRawTxs.map((t) => t.month))].sort().reverse();
+      $("impMonthFilter").innerHTML = `<option value="all">Todos os meses (${months.length})</option>` +
+        months.map((mo) => `<option value="${mo}">${formatCompetence(mo)}</option>`).join("");
+      $("impMonthFilter").value = (prevMo === "all" || months.includes(prevMo)) ? prevMo : "all";
+
+      renderImportPreview();
+    }
+
+    function impStateBadge(r) {
+      if (r.state === "imported") return `<span class="badge badge-ok">Já importado</span>`;
+      if (r.state === "already_paid") return `<span class="badge badge-ok">Já pago (conferido)</span>`;
+      if (r.state === "match_open") return `<span class="badge badge-info">Match aberta</span>`;
+      if (r.state === "diff_open") return `<span class="badge badge-warn">Valor difere</span>`;
+      if (r.state === "create_ready") return `<span class="badge badge-ok">Retroativo pronto</span>`;
+      if (r.state === "suggest") return `<span class="badge badge-warn">Confirmar vínculo</span>`;
+      if (r.state === "vip_review") return `<span class="badge badge-vip">★VIP — revisar</span>`;
+      if (r.state === "own") return `<span class="badge badge-neutral">Própria</span>`;
+      if (r.state === "refund") return `<span class="badge badge-neutral">Estorno/Devol.</span>`;
+      if (r.state === "no_open") return `<span class="badge badge-neutral">Sem aberta no mês</span>`;
+      return `<span class="badge badge-bad">Sem vínculo</span>`;
+    }
+
+    function impUpdateSummary() {
+      const selected = impRows.filter((r) => r.selected && r.uid && r.action !== "skip");
+      const selSum = selected.reduce((a, r) => a + Number(r.amount || 0), 0);
+      const cntPaid = impRows.filter((r) => r.state === "already_paid" || r.state === "imported").length;
+      const cntIgn = impRows.filter((r) => r.isNonClass).length;
+      const cntRev = impRows.filter((r) => !r.isNonClass && (r.state === "suggest" || r.state === "unmatched" || r.state === "diff_open" || r.state === "vip_review")).length;
+      $("impSummaryAlert").innerHTML =
+        `<strong>${selected.length}</strong> selecionado(s) para aplicar (<strong>${formatBRL(selSum)}</strong>) • ` +
+        `<strong>${cntRev}</strong> para revisar/vincular • ` +
+        `<strong>${cntPaid}</strong> já pago(s)/importado(s) • ` +
+        `<strong>${cntIgn}</strong> própria(s)/estorno(s).`;
+      $("btnApplyImport").disabled = selected.length === 0 || impApplying;
+    }
+
+    function renderImportPreview() {
+      if (!impRows.length) {
+        $("impPreviewWrap").classList.add("hidden");
+        return;
+      }
+      const moFilter = $("impMonthFilter").value;
+      const stFilter = $("impStatusFilter").value;
+      const showIgn = $("impShowIgnored").checked;
+
+      const studentOptsBase = `<option value="">— Selecionar aluno —</option>` +
+        profiles.map((p) => {
+          const bp = billingMap[p.uid];
+          const vip = bp?.isVip ? " ★VIP" : "";
+          const stTag = (p.accountStatus || "active") === "active" ? "" : " [inativo/susp.]";
+          return `<option value="${esc(p.uid)}">${esc(studentName(p.uid))}${vip}${stTag}</option>`;
+        }).join("");
+
+      const visibleIdx = [];
+      impRows.forEach((r, idx) => {
+        if (moFilter !== "all" && r.month !== moFilter) return;
+        if (r.isNonClass && !showIgn) return;
+        if (stFilter === "actionable" && (r.isNonClass || r.state === "imported" || r.state === "already_paid" || r.action === "skip")) return;
+        if (stFilter === "needs_review" && !["suggest", "unmatched", "diff_open", "vip_review"].includes(r.state)) return;
+        if (stFilter === "already" && !["imported", "already_paid"].includes(r.state)) return;
+        visibleIdx.push(idx);
+      });
+
+      if (!visibleIdx.length) {
+        $("impPreviewBody").innerHTML = `<tr><td colspan="8" class="muted-sm">Nenhuma movimentação corresponde ao filtro selecionado.</td></tr>`;
+      } else {
+        $("impPreviewBody").innerHTML = visibleIdx.map((idx) => {
+          const r = impRows[idx];
+          const disabledRow = r.state === "imported" || r.isNonClass;
+          const rowCls = (r.isNonClass || r.state === "imported" || r.state === "already_paid") ? "imp-row-dim" : "";
+          const stuOpts = studentOptsBase.replace(`value="${esc(r.uid)}"`, `value="${esc(r.uid)}" selected`);
+          const openPay = r.targetPayId ? payments.find((x) => x.id === r.targetPayId) : null;
+          const actionOpts = [
+            `<option value="skip"${r.action === "skip" ? " selected" : ""}>Ignorar</option>`,
+            openPay && openPay.status !== "paid" ? `<option value="settle"${r.action === "settle" ? " selected" : ""}>Baixar aberta</option>` : "",
+            openPay && openPay.status !== "paid" ? `<option value="settle_update"${r.action === "settle_update" ? " selected" : ""}>Atualizar R$ e baixar</option>` : "",
+            `<option value="create_paid"${r.action === "create_paid" ? " selected" : ""}>Lançar como Pago</option>`
+          ].join("");
+
+          return `<tr class="${rowCls}">
+            <td><input type="checkbox" data-imp-chk="${idx}" ${r.selected ? "checked" : ""} ${disabledRow ? "disabled" : ""} style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" /></td>
+            <td style="white-space:nowrap;"><strong>${formatDateBR(r.date)}</strong><br><span class="muted-sm">${esc(r.time || "")}</span></td>
+            <td><strong>${esc(r.payerDisplay)}</strong><br><span class="muted-sm">${esc(r.bank || r.type)}${r.reason ? ` • ${esc(r.reason)}` : ""}</span></td>
+            <td style="text-align:right; white-space:nowrap;"><strong>${formatBRL(r.amount)}</strong></td>
+            <td>${impStateBadge(r)}</td>
+            <td><select class="input imp-sel" data-imp-stu="${idx}" ${disabledRow ? "disabled" : ""}>${stuOpts}</select></td>
+            <td><input class="input imp-month-inp" type="month" data-imp-mo="${idx}" value="${esc(r.targetMonth)}" ${disabledRow ? "disabled" : ""} /></td>
+            <td><select class="input imp-sel-sm" data-imp-act="${idx}" ${disabledRow ? "disabled" : ""}>${actionOpts}</select></td>
+          </tr>`;
+        }).join("");
+      }
+
+      impUpdateSummary();
+      $("impPreviewWrap").classList.remove("hidden");
+    }
+
+    function impLoadParsedResult(parsed, sourceLabel) {
+      impSourceLabel = sourceLabel;
+      $("impResultBox").classList.add("hidden");
+      $("impWarnInfo").classList.add("hidden");
+
+      if (!parsed.txs.length) {
+        impRawTxs = [];
+        impRows = [];
+        $("impPreviewWrap").classList.add("hidden");
+        $("impFileInfo").className = "alert alert-bad";
+        $("impFileInfo").textContent = parsed.warnings[0] || "Nenhuma movimentação encontrada no texto/arquivo.";
+        $("impFileInfo").classList.remove("hidden");
+        return;
+      }
+
+      if (parsed.detectedYear) $("impYear").value = parsed.detectedYear;
+      impRawTxs = parsed.txs.sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      const dates = impRawTxs.map((t) => t.date).sort();
+      $("impFileInfo").className = "alert alert-ok";
+      $("impFileInfo").innerHTML = `<strong>${esc(sourceLabel)}</strong> — Formato: <em>${esc(parsed.format)}</em> • <strong>${impRawTxs.length}</strong> entrada(s) lida(s) (${formatDateBR(dates[0])} a ${formatDateBR(dates[dates.length - 1])}).`;
+      $("impFileInfo").classList.remove("hidden");
+
+      if (parsed.warnings && parsed.warnings.length) {
+        $("impWarnInfo").textContent = "Atenção: " + parsed.warnings.join(" | ");
+        $("impWarnInfo").classList.remove("hidden");
+      }
+
+      rebuildStatementMatches();
+    }
+
+    async function handleStatementFile(file) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      const forcedYear = Number($("impYear").value) || 2026;
+      try {
+        if (ext === "txt") {
+          const text = await file.text();
+          impLoadParsedResult(parsePicPayScreen(text.split(/\r?\n/), forcedYear), file.name);
+        } else if (ext === "csv") {
+          const text = await file.text();
+          const lines = text.split(/\r?\n/);
+          if (impIsPicPayScreenLines(lines)) {
+            impLoadParsedResult(parsePicPayScreen(lines, forcedYear), file.name);
+          } else {
+            impLoadParsedResult(parseTabularStatement(impSplitCsv(text), forcedYear), file.name);
+          }
+        } else if (ext === "xlsx" || ext === "xls") {
+          if (!window.XLSX) {
+            alert("O leitor de Excel (.xlsx/.xls) não carregou. Copie o conteúdo da planilha e cole em 'Alternativa: colar texto'.");
+            return;
+          }
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, { type: "array", raw: true });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const matrix = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+          const col0 = matrix.map((r) => (Array.isArray(r) ? r[0] : ""));
+          const maxCols = matrix.reduce((m, r) => Math.max(m, Array.isArray(r) ? r.filter((v) => String(v ?? "").trim() !== "").length : 0), 0);
+          if (maxCols <= 2 && impIsPicPayScreenLines(col0)) {
+            impLoadParsedResult(parsePicPayScreen(col0, null), file.name);
+          } else {
+            impLoadParsedResult(parseTabularStatement(matrix, forcedYear), file.name);
+          }
+        } else {
+          alert("Formato não suportado. Envie .xlsx, .xls, .csv ou .txt.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert(`Erro ao ler o arquivo: ${err?.message || err}`);
+      }
+    }
+
+    // Bind statement importer UI
+    const impDz = $("impDropZone");
+    impDz.addEventListener("click", () => $("impFileInput").click());
+    impDz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("impFileInput").click(); } });
+    impDz.addEventListener("dragover", (e) => { e.preventDefault(); impDz.classList.add("dragover"); });
+    impDz.addEventListener("dragleave", () => impDz.classList.remove("dragover"));
+    impDz.addEventListener("drop", (e) => {
+      e.preventDefault(); impDz.classList.remove("dragover");
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleStatementFile(f);
+    });
+    $("impFileInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (f) handleStatementFile(f);
+    });
+
+    $("btnParsePaste").addEventListener("click", () => {
+      const txt = $("impPasteInput").value || "";
+      if (!txt.trim()) { alert("Cole o texto do extrato PicPay primeiro."); return; }
+      impLoadParsedResult(parsePicPayScreen(txt.split(/\r?\n/), null), "Texto colado do PicPay PJ");
+    });
+    $("btnClearPaste").addEventListener("click", () => { $("impPasteInput").value = ""; });
+
+    $("impMode").addEventListener("change", rebuildStatementMatches);
+    $("impMonthFilter").addEventListener("change", renderImportPreview);
+    $("impStatusFilter").addEventListener("change", renderImportPreview);
+    $("impShowIgnored").addEventListener("change", renderImportPreview);
+
+    $("btnImpCheckReady").addEventListener("click", () => {
+      impRows.forEach((r) => {
+        if (!r.isNonClass && r.uid && r.action !== "skip" && ["match_open", "create_ready"].includes(r.state)) {
+          r.selected = true;
+        }
+      });
+      renderImportPreview();
+    });
+    $("btnImpUncheckAll").addEventListener("click", () => {
+      impRows.forEach((r) => { r.selected = false; });
+      renderImportPreview();
+    });
+    $("btnImpClear").addEventListener("click", () => {
+      impRawTxs = []; impRows = [];
+      $("impFileInput").value = "";
+      $("impFileInfo").classList.add("hidden");
+      $("impWarnInfo").classList.add("hidden");
+      $("impPreviewWrap").classList.add("hidden");
+      $("impResultBox").classList.add("hidden");
+    });
+
+    $("impPreviewBody").addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.dataset.impChk !== undefined) {
+        const r = impRows[Number(t.dataset.impChk)];
+        if (t.checked && (!r.uid || r.action === "skip")) {
+          alert("Selecione um aluno e uma ação (Baixar aberta / Lançar como Pago) antes de marcar.");
+          t.checked = false;
+          return;
+        }
+        r.selected = t.checked;
+        impUpdateSummary();
+        return;
+      }
+      if (t.dataset.impStu !== undefined) {
+        const r = impRows[Number(t.dataset.impStu)];
+        r.uid = t.value;
+        if (!r.uid) {
+          r.selected = false; r.action = "skip"; r.targetPayId = "";
+        } else {
+          const openPay = payments.find((x) => x.uid === r.uid && x.competence === r.targetMonth && x.status !== "paid" && x.status !== "cancelled");
+          if (openPay) {
+            r.targetPayId = openPay.id;
+            r.action = Math.abs(Number(openPay.amount || 0) - r.amount) < 0.02 ? "settle" : "settle_update";
+          } else {
+            r.targetPayId = "";
+            r.action = "create_paid";
+          }
+          r.selected = true;
+        }
+        renderImportPreview();
+        return;
+      }
+      if (t.dataset.impMo !== undefined) {
+        const r = impRows[Number(t.dataset.impMo)];
+        r.targetMonth = t.value || r.month;
+        if (r.uid) {
+          const openPay = payments.find((x) => x.uid === r.uid && x.competence === r.targetMonth && x.status !== "paid" && x.status !== "cancelled");
+          if (openPay) {
+            r.targetPayId = openPay.id;
+            r.action = Math.abs(Number(openPay.amount || 0) - r.amount) < 0.02 ? "settle" : "settle_update";
+          } else if (r.action === "settle" || r.action === "settle_update") {
+            r.targetPayId = "";
+            r.action = "create_paid";
+          }
+        }
+        renderImportPreview();
+        return;
+      }
+      if (t.dataset.impAct !== undefined) {
+        const r = impRows[Number(t.dataset.impAct)];
+        r.action = t.value;
+        if (r.action === "skip") r.selected = false;
+        else if (r.uid) r.selected = true;
+        impUpdateSummary();
+      }
+    });
+
+    $("btnApplyImport").addEventListener("click", async () => {
+      if (impApplying) return;
+      const toApply = impRows.filter((r) => r.selected && r.uid && r.action !== "skip");
+      if (!toApply.length) return;
+      const sum = toApply.reduce((a, r) => a + Number(r.amount || 0), 0);
+      if (!confirm(`Aplicar ${toApply.length} lançamento(s) (${formatBRL(sum)}) no Financeiro?`)) return;
+
+      impApplying = true;
+      $("btnApplyImport").disabled = true;
+      const saveAliases = $("impSaveAliases").checked;
+      let settled = 0, created = 0, aliasSaved = 0;
+      const errs = [];
+      const aliasQueue = {};
+
+      for (let i = 0; i < toApply.length; i++) {
+        const r = toApply[i];
+        $("impApplyProgress").textContent = `Aplicando ${i + 1}/${toApply.length}: ${studentName(r.uid)} (${formatBRL(r.amount)})...`;
+        try {
+          const noteText = `PicPay PJ (${r.bank || "PIX"}) ${formatDateBR(r.date)}${r.time ? ` ${r.time}` : ""} — ${r.payerDisplay}`;
+          if ((r.action === "settle" || r.action === "settle_update") && r.targetPayId) {
+            const upd = {
+              status: "paid",
+              paidAt: r.date,
+              paymentMethod: "PIX",
+              receiptNote: noteText,
+              picpayTxKey: r.key,
+              picpayPayer: r.payerDisplay,
+              updatedAt: serverTimestamp()
+            };
+            if (r.action === "settle_update") upd.amount = Number(r.amount) || 0;
+            await updateDoc(doc(db, "payments", r.targetPayId), upd);
+            settled++;
+          } else {
+            const baseId = `${r.uid}_${r.targetMonth}`;
+            const docId = payments.some((x) => x.id === baseId)
+              ? `${baseId}_pp_${r.key.slice(-8)}`
+              : baseId;
+            const bp = billingMap[r.uid] || {};
+            const docData = {
+              uid: r.uid,
+              competence: r.targetMonth,
+              description: `Pagamento PicPay ${formatCompetence(r.targetMonth)} — ${r.payerDisplay}`,
+              classCount: 0,
+              durationMinutes: bp.durationMinutes || 60,
+              amount: Number(r.amount) || 0,
+              dueDate: r.date,
+              status: "paid",
+              paidAt: r.date,
+              paymentMethod: "PIX",
+              receiptNote: noteText,
+              payerName: bp.payerName || r.payerDisplay,
+              hideFromStudent: Boolean(bp.hideFromStudent),
+              picpayTxKey: r.key,
+              picpayPayer: r.payerDisplay,
+              classDates: [],
+              holidayConflicts: [],
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            };
+            await setDoc(doc(db, "payments", docId), docData, { merge: true });
+            payments.push({ id: docId, ...docData });
+            created++;
+          }
+
+          if (saveAliases && r.payerDisplay && !r.isNonClass) {
+            if (!aliasQueue[r.uid]) aliasQueue[r.uid] = new Set();
+            aliasQueue[r.uid].add(r.payerDisplay);
+          }
+        } catch (err) {
+          console.error(err);
+          errs.push(`${formatDateBR(r.date)} ${r.payerDisplay}: ${err?.code || err?.message || err}`);
+        }
+      }
+
+      // Save payer aliases into billingProfiles so next month auto-matches!
+      if (saveAliases) {
+        for (const [uid, nameSet] of Object.entries(aliasQueue)) {
+          try {
+            const bp = billingMap[uid] || {};
+            const existing = Array.isArray(bp.payerAliases) ? [...bp.payerAliases] : [];
+            const normSet = new Set(existing.map(impNorm));
+            let changed = false;
+            nameSet.forEach((nm) => {
+              const nn = impNorm(nm);
+              if (nn && !normSet.has(nn)) {
+                existing.push(nm);
+                normSet.add(nn);
+                changed = true;
+              }
+            });
+            if (changed) {
+              const updBp = { uid, payerAliases: existing, updatedAt: serverTimestamp() };
+              if (!bp.payerName) updBp.payerName = [...nameSet][0];
+              await setDoc(doc(db, "billingProfiles", uid), updBp, { merge: true });
+              aliasSaved++;
+            }
+          } catch (err) {
+            console.warn("Alias save failed for", uid, err);
+          }
+        }
+      }
+
+      impApplying = false;
+      $("impApplyProgress").textContent = "";
+      await loadAll();
+
+      const resBox = $("impResultBox");
+      resBox.className = errs.length ? "alert alert-warn" : "alert alert-ok";
+      resBox.innerHTML =
+        `<strong>Extrato aplicado:</strong> ${settled} baixa(s) em cobrança aberta • ${created} lançamento(s) retroativo(s) como Pago • ${aliasSaved} ficha(s) atualizada(s) com pagador reconhecido.` +
+        (errs.length ? `<ul style="margin-top:8px; padding-left:18px; font-size:0.83rem;">${errs.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : "");
+      resBox.classList.remove("hidden");
+      showToast("Importação do extrato concluída!");
     });
 
     // Auth
