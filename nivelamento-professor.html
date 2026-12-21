@@ -114,6 +114,43 @@
     .badge-bad { background: var(--bad-bg); color: var(--bad-text); }
     .badge-neutral { background: var(--surface-alt); color: var(--muted); }
     .badge-unit { background: #e8eefb; color: var(--primary); }
+    .badge-info { background: #edf2fb; color: #193b7a; }
+    .publish-box {
+      margin: 14px 0 12px;
+      background: #f3f7ff;
+      border: 1px solid #c7d6f3;
+      border-radius: 13px;
+      padding: 14px 16px;
+    }
+    .publish-box h4 {
+      font-size: 0.9rem;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+    .publish-grid {
+      display: grid;
+      grid-template-columns: 110px 125px 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .check-item input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+    .num-inp { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 0.9rem; font-family: inherit; }
+    .alert-inline {
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid #f0d788;
+    }
 
     .wrap { max-width: 1180px; margin: 24px auto 64px; padding: 0 18px; }
     .card {
@@ -261,7 +298,7 @@
 
     #pdfReport { display: none; }
     @media (max-width: 780px) {
-      .grid-diag, .field-row, .item-row { grid-template-columns: 1fr; }
+      .grid-diag, .field-row, .item-row, .publish-grid { grid-template-columns: 1fr; }
       .grade-btns { justify-content: flex-start; }
     }
     @media print {
@@ -308,9 +345,11 @@
       <span class="brand-badge"><img src="./logo-lk.jpg" alt="LK English Classes" /></span>
       <span>Correção de Nivelamento</span>
     </a>
-    <div style="display:flex; gap:8px;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <a class="btn btn-sm" href="./portal.html">Portal</a>
       <a class="btn btn-sm" href="./index.html">Exercícios</a>
+      <a class="btn btn-sm" href="./materiais-professor.html">Materiais</a>
+      <a class="btn btn-sm" href="./agenda-professor.html">Agenda</a>
       <button id="btnLogout" class="btn btn-sm hidden" type="button">Sair</button>
     </div>
   </header>
@@ -349,15 +388,16 @@
           <thead>
             <tr>
               <th>Aluno(a)</th>
+              <th>Matrícula</th>
               <th>Enviado em</th>
               <th>Itens</th>
-              <th>Status</th>
+              <th>Teste</th>
               <th>Início sugerido</th>
               <th style="text-align:right;">Ação</th>
             </tr>
           </thead>
           <tbody id="subTableBody">
-            <tr><td colspan="6" style="color:var(--muted);">Carregando...</td></tr>
+            <tr><td colspan="7" style="color:var(--muted);">Carregando...</td></tr>
           </tbody>
         </table>
       </div>
@@ -383,7 +423,10 @@
     </div>
 
     <div class="card">
-      <h2 id="dtStudentName" style="color:var(--primary); margin-bottom:4px;">—</h2>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+        <h2 id="dtStudentName" style="color:var(--primary); margin:0;">—</h2>
+        <span id="dtAccountBadge" class="badge badge-neutral">—</span>
+      </div>
       <p id="dtStudentMeta" style="color:var(--muted); font-size:0.88rem; margin-bottom:16px;"></p>
 
       <div class="grid-diag">
@@ -415,6 +458,46 @@
         <label class="fl" for="inpNotes">Observações pedagógicas para o aluno (sai no PDF)</label>
         <textarea id="inpNotes" class="input" rows="2" placeholder="Ex.: Excelente base de comunicação; vale revisar rapidamente preposições e plural irregular antes de avançarmos."></textarea>
       </div>
+      <div class="publish-box">
+        <h4>Ativação automática ao clicar em "Liberar para o aluno"</h4>
+        <div style="display:flex; flex-direction:column; gap:7px;">
+          <label class="check-item">
+            <input id="chkActivateStudent" type="checkbox" checked />
+            <span>Mudar matrícula para <strong>Ativo</strong> (<code>profiles.accountStatus → "active"</code>)</span>
+          </label>
+          <label class="check-item">
+            <input id="chkSyncAccess" type="checkbox" checked />
+            <span>Gravar unidade inicial e nível CEFR em <code>studentAccess</code> (<code>index.html</code> e <code>materiais.html</code>)</span>
+          </label>
+        </div>
+        <div id="dtPublishNoProfileWarn" class="alert-inline hidden">
+          Este login ainda não possui ficha em <code>profiles</code>. A ativação da matrícula ficará desabilitada — conclua o cadastro em <strong>Cadastro / CSV</strong>.
+        </div>
+        <div class="publish-grid">
+          <div>
+            <label class="fl" for="inpStartUnitNum">A partir da Unit</label>
+            <input id="inpStartUnitNum" class="num-inp" type="number" min="1" max="145" value="1" />
+          </div>
+          <div>
+            <label class="fl" for="inpMaxUnitNum">Liberado até Unit</label>
+            <input id="inpMaxUnitNum" class="num-inp" type="number" min="1" max="145" value="1" />
+          </div>
+          <div>
+            <label class="fl" for="inpCefrLevel">Nível CEFR p/ Materiais (opcional)</label>
+            <select id="inpCefrLevel" class="input" style="padding:8px 10px;">
+              <option value="">— Manter atual / definir depois —</option>
+              <option value="A1">A1 — Beginner</option>
+              <option value="A2">A2 — Elementary</option>
+              <option value="B1">B1 — Intermediate</option>
+              <option value="B2">B2 — Upper Intermediate</option>
+              <option value="C1">C1 — Advanced</option>
+              <option value="C2">C2 — Mastery</option>
+            </select>
+          </div>
+        </div>
+        <div id="dtAccessHint" style="font-size:0.79rem; color:var(--muted); margin-top:7px;"></div>
+      </div>
+
       <button id="btnUseAuto" class="btn btn-sm" type="button">Preencher campos com sugestão automática</button>
 
       <h3 style="color:var(--primary); font-size:0.96rem; margin-top:20px;">Mapa de Desempenho por Bloco (<em>English Grammar in Use</em>)</h3>
@@ -456,6 +539,14 @@
     };
 
     const TEACHER_EMAIL = "teacher@lkenglishclasses.com.br";
+    const CEFR_MAP = {
+      A1: "Beginner",
+      A2: "Elementary",
+      B1: "Intermediate",
+      B2: "Upper Intermediate",
+      C1: "Advanced",
+      C2: "Mastery"
+    };
 
     // Ordem progressiva dos blocos alinhada ao English Grammar in Use (5ª ed., 145 unidades)
     const BANDS = [
@@ -769,6 +860,7 @@
     let submissions = [];
     let resultsMap = {};
     let profilesMap = {};
+    let accessMap = {};
     let activeSub = null;
     let currentGrades = {}; // itemId -> "1" | "0.5" | "0" | "skip"
 
@@ -805,7 +897,33 @@
     function setOnlyView(id) {
       ["viewLoading", "viewLogin", "viewList", "viewDetail"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
     }
-function formatDuration(totalSec) {
+    function accountStatusBadge(p) {
+      if (!p) return `<span class="badge badge-bad">Sem ficha</span>`;
+      const st = p.accountStatus || "active";
+      if (st === "active") return `<span class="badge badge-ok">Ativo</span>`;
+      if (st === "placement") return `<span class="badge badge-info">Placement</span>`;
+      if (st === "pending") return `<span class="badge badge-warn">Pendente</span>`;
+      if (st === "paused") return `<span class="badge badge-warn">Pausado</span>`;
+      return `<span class="badge badge-bad">Suspenso</span>`;
+    }
+
+    function parseUnitNum(str, fallback = 1) {
+      const m = String(str || "").match(/(\d+)/);
+      if (!m) return fallback;
+      const n = parseInt(m[1], 10);
+      return Number.isFinite(n) ? Math.max(1, Math.min(145, n)) : fallback;
+    }
+
+    function syncUnitNumsFromText(respectHigherMax = true) {
+      const startNum = parseUnitNum($("inpStartUnit").value, 1);
+      $("inpStartUnitNum").value = startNum;
+      const existingMax = Number(accessMap[activeSub?.uid]?.maxUnitAllowed || 0);
+      const curMax = parseInt($("inpMaxUnitNum").value, 10) || 1;
+      const baseMax = respectHigherMax ? Math.max(curMax, existingMax, startNum) : startNum;
+      $("inpMaxUnitNum").value = Math.max(startNum, Math.min(145, baseMax));
+    }
+
+    function formatDuration(totalSec) {
       if (typeof totalSec !== "number" || isNaN(totalSec) || totalSec < 0) return "";
       const s = Math.floor(totalSec);
       const h = Math.floor(s / 3600);
@@ -924,33 +1042,37 @@ function formatDuration(totalSec) {
     }
 
     async function loadAllData() {
-      $("subTableBody").innerHTML = `<tr><td colspan="6" style="color:var(--muted);">Carregando envios...</td></tr>`;
+      $("subTableBody").innerHTML = `<tr><td colspan="7" style="color:var(--muted);">Carregando envios...</td></tr>`;
       try {
-        const [subSnap, resSnap, profSnap] = await Promise.all([
+        const [subSnap, resSnap, profSnap, accSnap] = await Promise.all([
           getDocs(collection(db, "levelingSubmissions")),
           getDocs(collection(db, "levelingResults")),
-          getDocs(collection(db, "profiles"))
+          getDocs(collection(db, "profiles")),
+          getDocs(collection(db, "studentAccess")).catch(() => null)
         ]);
         resultsMap = {};
         resSnap.forEach((d) => { resultsMap[d.id] = d.data(); });
         profilesMap = {};
         profSnap.forEach((d) => { profilesMap[d.id] = d.data(); });
+        accessMap = {};
+        if (accSnap) accSnap.forEach((d) => { accessMap[d.id] = d.data(); });
         submissions = subSnap.docs.map((d) => ({ uid: d.id, ...d.data() }))
           .sort((a, b) => (b.submittedAt?.seconds || 0) - (a.submittedAt?.seconds || 0));
         renderList();
       } catch (err) {
         console.error(err);
-        $("subTableBody").innerHTML = `<tr><td colspan="6" style="color:var(--bad-text);">Erro ao ler Firestore. Confira as Regras de Segurança.</td></tr>`;
+        $("subTableBody").innerHTML = `<tr><td colspan="7" style="color:var(--bad-text);">Erro ao ler Firestore. Confira as Regras de Segurança.</td></tr>`;
       }
     }
 
     function renderList() {
       if (!submissions.length) {
-        $("subTableBody").innerHTML = `<tr><td colspan="6" style="color:var(--muted);">Nenhum Placement Test enviado ainda.</td></tr>`;
+        $("subTableBody").innerHTML = `<tr><td colspan="7" style="color:var(--muted);">Nenhum Placement Test enviado ainda.</td></tr>`;
         return;
       }
       $("subTableBody").innerHTML = submissions.map((s) => {
         const p = profilesMap[s.uid];
+        const acc = accessMap[s.uid];
         const name = p ? `${p.firstName || ""} ${p.lastName || ""}`.trim() : (s.studentName || s.email);
         const dt = s.submittedAt?.toDate ? s.submittedAt.toDate().toLocaleString("pt-BR") : "—";
         const res = resultsMap[s.uid];
@@ -959,9 +1081,11 @@ function formatDuration(totalSec) {
           : res
             ? `<span class="badge badge-neutral">Rascunho</span>`
             : `<span class="badge badge-warn">Pendente</span>`;
+        const accMeta = acc?.startUnit ? `<br><span style="font-size:0.75rem;color:var(--muted);">Units ${esc(acc.startUnit)}–${esc(acc.maxUnitAllowed || acc.startUnit)}${acc.cefrLevel ? ` • ${esc(acc.cefrLevel)}` : ""}</span>` : "";
         return `
           <tr>
             <td><strong>${esc(name)}</strong><br><span style="font-size:0.8rem;color:var(--muted);">${esc(s.email)}</span></td>
+            <td>${accountStatusBadge(p)}${accMeta}</td>
             <td>${esc(dt)}${formatDuration(s.durationSeconds) ? `<br><span style="font-size:0.78rem;color:var(--muted);">⏱ ${formatDuration(s.durationSeconds)}</span>` : ""}</td>
             <td>${s.answeredCount || 0}/${s.totalItems || ALL_KEY_ITEMS.length}</td>
             <td>${statusBadge}</td>
@@ -982,9 +1106,12 @@ function formatDuration(totalSec) {
       const name = p ? `${p.firstName || ""} ${p.lastName || ""}`.trim() : (activeSub.studentName || activeSub.email);
       const dt = activeSub.submittedAt?.toDate ? activeSub.submittedAt.toDate().toLocaleString("pt-BR") : "—";
 
+      const acc = accessMap[uid] || {};
       $("dtStudentName").textContent = name;
+      $("dtAccountBadge").outerHTML = accountStatusBadge(p).replace('class="badge ', 'id="dtAccountBadge" class="badge ');
       const dur = formatDuration(activeSub.durationSeconds);
-      $("dtStudentMeta").textContent = `${activeSub.email} • Enviado em ${dt}${dur ? ` • Duração: ${dur}` : ""}`;
+      const curAccTxt = acc.startUnit ? ` • Acesso atual: Units ${acc.startUnit}–${acc.maxUnitAllowed || acc.startUnit}${acc.cefrLevel ? ` (${acc.cefrLevel})` : ""}` : "";
+      $("dtStudentMeta").textContent = `${activeSub.email} • Enviado em ${dt}${dur ? ` • Duração: ${dur}` : ""}${curAccTxt}`;
       currentGrades = {};
       ALL_KEY_ITEMS.forEach((item) => {
         if (saved?.grades && saved.grades[item.id] !== undefined) {
@@ -999,6 +1126,27 @@ function formatDuration(totalSec) {
       $("inpReviewUnits").value = saved?.reviewUnits || autoDiag.reviewUnits.join(", ");
       $("inpNotes").value = saved?.notes || "";
       $("chkShowScoreStudent").checked = saved?.showScore !== false;
+
+      // Configura painel de ativação automática conforme status atual
+      const curStatus = p?.accountStatus || "";
+      const hasProfile = Boolean(p);
+      $("dtPublishNoProfileWarn").classList.toggle("hidden", hasProfile);
+      $("chkActivateStudent").disabled = !hasProfile;
+      // Só vem pré-marcado para pending/placement (evita reativar ex-aluno suspenso sem querer!)
+      $("chkActivateStudent").checked = hasProfile && (curStatus === "pending" || curStatus === "placement");
+      $("chkSyncAccess").checked = true;
+      const startNum = parseUnitNum($("inpStartUnit").value, Number(acc.startUnit || 1));
+      $("inpStartUnitNum").value = startNum;
+      $("inpMaxUnitNum").value = Math.max(startNum, Number(acc.maxUnitAllowed || startNum));
+      $("inpCefrLevel").value = saved?.cefrLevel || acc.cefrLevel || "";
+      $("dtAccessHint").textContent = hasProfile
+        ? (curStatus === "active"
+            ? "O aluno já está Ativo. Marque acima apenas se precisar alterar a unidade inicial ou o nível CEFR."
+            : (curStatus === "pending" || curStatus === "placement"
+                ? "Ao liberar, a matrícula mudará automaticamente para Ativo e a unidade inicial será desbloqueada no index.html."
+                : "Atenção: este aluno está Pausado ou Suspenso. Marque ativação acima somente se quiser reativá-lo agora."))
+        : "Libera o resultado apenas em levelingPublished (sem ficha em profiles para ativar).";
+
       $("btnUnpublishResult").classList.toggle("hidden", !saved?.published);
       $("btnPublishResult").textContent = saved?.published ? "Atualizar resultado liberado" : "Liberar para o aluno";
       renderItems();
@@ -1050,10 +1198,24 @@ function formatDuration(totalSec) {
       });
     }
 
+    $("inpStartUnit").addEventListener("change", () => syncUnitNumsFromText(true));
+    $("inpStartUnitNum").addEventListener("change", () => {
+      const s = Math.max(1, Math.min(145, parseInt($("inpStartUnitNum").value, 10) || 1));
+      $("inpStartUnitNum").value = s;
+      const m = parseInt($("inpMaxUnitNum").value, 10) || s;
+      if (m < s) $("inpMaxUnitNum").value = s;
+    });
+    $("inpMaxUnitNum").addEventListener("change", () => {
+      const s = Math.max(1, Math.min(145, parseInt($("inpStartUnitNum").value, 10) || 1));
+      const m = Math.max(s, Math.min(145, parseInt($("inpMaxUnitNum").value, 10) || s));
+      $("inpMaxUnitNum").value = m;
+    });
+
     $("btnUseAuto").addEventListener("click", () => {
       const diag = computeDiagnosis(currentGrades);
       $("inpStartUnit").value = diag.startLabel;
       $("inpReviewUnits").value = diag.reviewUnits.join(", ");
+      syncUnitNumsFromText(false);
       showToast("Sugestão automática aplicada!");
     });
 
@@ -1067,6 +1229,7 @@ function formatDuration(totalSec) {
           graded: b.graded,
           pct: Math.round((b.score / b.graded) * 100)
         }));
+      const cefrLevel = $("inpCefrLevel").value.trim();
       return {
         draft: {
           uid: activeSub.uid,
@@ -1079,6 +1242,7 @@ function formatDuration(totalSec) {
           reviewUnits: $("inpReviewUnits").value.trim(),
           notes: $("inpNotes").value.trim(),
           showScore: $("chkShowScoreStudent").checked,
+          ...(cefrLevel ? { cefrLevel } : {}),
           published: publishedFlag,
           reviewedAt: serverTimestamp()
         },
@@ -1088,6 +1252,7 @@ function formatDuration(totalSec) {
           reviewUnits: $("inpReviewUnits").value.trim(),
           notes: $("inpNotes").value.trim(),
           showScore: $("chkShowScoreStudent").checked,
+          ...(cefrLevel ? { cefrLevel } : {}),
           score: diag.totalScore,
           gradedCount: diag.totalGraded,
           percent: diag.pctTotal,
@@ -1116,23 +1281,86 @@ function formatDuration(totalSec) {
 
     $("btnPublishResult").addEventListener("click", async () => {
       if (!activeSub) return;
+      const doActivate = $("chkActivateStudent").checked && Boolean(profilesMap[activeSub.uid]);
+      const doSyncAccess = $("chkSyncAccess").checked;
+      const startNum = Math.max(1, Math.min(145, parseInt($("inpStartUnitNum").value, 10) || parseUnitNum($("inpStartUnit").value, 1)));
+      const maxNum = Math.max(startNum, Math.min(145, parseInt($("inpMaxUnitNum").value, 10) || startNum));
+      const cefrLevel = $("inpCefrLevel").value.trim();
+
       const skipped = ALL_KEY_ITEMS.filter((it) => (currentGrades[it.id] ?? "skip") === "skip").length;
+      const extras = [];
+      if (doActivate) extras.push("• Mudar matrícula para Ativo (profiles)");
+      if (doSyncAccess) extras.push(`• Liberar Units ${startNum}–${maxNum}${cefrLevel ? ` e nível ${cefrLevel}` : ""} (studentAccess)`);
+      const extrasTxt = extras.length ? `\n\nAções extras selecionadas:\n${extras.join("\n")}` : "";
       const msg = skipped > 0
-        ? `Ainda existem ${skipped} item(ns) marcados como "— Ignorar" (não entram na nota nem no diagnóstico).\n\nDeseja liberar o resultado para o aluno mesmo assim?`
-        : "Salvar a correção e liberar este resultado na página do Placement Test do aluno?";
+        ? `Ainda existem ${skipped} item(ns) marcados como "— Ignorar" (não entram na nota nem no diagnóstico).${extrasTxt}\n\nDeseja liberar o resultado para o aluno mesmo assim?`
+        : `Salvar a correção e liberar este resultado para o aluno?${extrasTxt}`;
       if (!confirm(msg)) return;
 
       $("btnPublishResult").disabled = true;
       const { draft, publicSummary } = buildResultPayload(true);
+      const uid = activeSub.uid;
+      const p = profilesMap[uid];
+      const studentDisplayName = p ? `${p.firstName || ""} ${p.lastName || ""}`.trim() : (activeSub.studentName || activeSub.email);
+
       try {
         await Promise.all([
-          setDoc(doc(db, "levelingResults", activeSub.uid), draft, { merge: true }),
-          setDoc(doc(db, "levelingPublished", activeSub.uid), publicSummary)
+          setDoc(doc(db, "levelingResults", uid), draft, { merge: true }),
+          setDoc(doc(db, "levelingPublished", uid), publicSummary)
         ]);
-        resultsMap[activeSub.uid] = { ...resultsMap[activeSub.uid], ...draft };
+        resultsMap[uid] = { ...resultsMap[uid], ...draft };
+
+        const partialWarnings = [];
+        if (doActivate) {
+          try {
+            const profUpd = { accountStatus: "active", updatedAt: serverTimestamp() };
+            if (p.accountStatus === "paused") {
+              profUpd.statusNote = "";
+              profUpd.returnDate = "";
+            }
+            await setDoc(doc(db, "profiles", uid), profUpd, { merge: true });
+            profilesMap[uid] = { ...profilesMap[uid], accountStatus: "active", ...(p.accountStatus === "paused" ? { statusNote: "", returnDate: "" } : {}) };
+            $("dtAccountBadge").outerHTML = accountStatusBadge(profilesMap[uid]).replace('class="badge ', 'id="dtAccountBadge" class="badge ');
+          } catch (pErr) {
+            console.error(pErr);
+            partialWarnings.push(`profiles (${pErr?.code || pErr?.message || pErr})`);
+          }
+        }
+        if (doSyncAccess) {
+          try {
+            const accUpd = {
+              uid,
+              studentName: studentDisplayName || "Sem nome",
+              studentEmail: activeSub.email || p?.email || "",
+              startUnit: startNum,
+              maxUnitAllowed: maxNum,
+              ...(cefrLevel ? { cefrLevel } : {}),
+              updatedAt: serverTimestamp()
+            };
+            await setDoc(doc(db, "studentAccess", uid), accUpd, { merge: true });
+            accessMap[uid] = { ...(accessMap[uid] || {}), ...accUpd };
+          } catch (aErr) {
+            console.error(aErr);
+            partialWarnings.push(`studentAccess (${aErr?.code || aErr?.message || aErr})`);
+          }
+        }
+
+        const accNow = accessMap[uid] || {};
+        const dur = formatDuration(activeSub.durationSeconds);
+        const dt = activeSub.submittedAt?.toDate ? activeSub.submittedAt.toDate().toLocaleString("pt-BR") : "—";
+        const curAccTxt = accNow.startUnit ? ` • Acesso atual: Units ${accNow.startUnit}–${accNow.maxUnitAllowed || accNow.startUnit}${accNow.cefrLevel ? ` (${accNow.cefrLevel})` : ""}` : "";
+        $("dtStudentMeta").textContent = `${activeSub.email} • Enviado em ${dt}${dur ? ` • Duração: ${dur}` : ""}${curAccTxt}`;
         $("btnUnpublishResult").classList.remove("hidden");
         $("btnPublishResult").textContent = "Atualizar resultado liberado";
-        showToast("Resultado liberado para o aluno!");
+
+        if (partialWarnings.length) {
+          alert(`Resultado liberado, mas não foi possível atualizar: ${partialWarnings.join(" e ")}. Confira as Regras do Firestore.`);
+        } else {
+          const toastParts = ["Resultado liberado"];
+          if (doActivate) toastParts.push("aluno ativado");
+          if (doSyncAccess) toastParts.push(`Units ${startNum}–${maxNum} definidas`);
+          showToast(toastParts.join(" • ") + "!");
+        }
       } catch (err) {
         console.error(err);
         alert("Erro ao liberar resultado. Confira se a regra de levelingPublished foi publicada no Firestore.");
@@ -1188,6 +1416,8 @@ function formatDuration(totalSec) {
       const startUnit = $("inpStartUnit").value.trim() || diag.startLabel;
       const reviewUnits = $("inpReviewUnits").value.trim() || "Nenhuma revisão prévia necessária";
       const notes = $("inpNotes").value.trim();
+      const cefrVal = $("inpCefrLevel").value.trim();
+      const cefrLine = CEFR_MAP[cefrVal] ? `<p style="margin:0 0 4px;"><strong>Nível CEFR:</strong> ${esc(cefrVal)} — ${esc(CEFR_MAP[cefrVal])}</p>` : "";
 
       const bandRows = diag.bandStats.filter((b) => b.graded > 0).map((b) => {
         const pct = Math.round((b.score / b.graded) * 100);
@@ -1222,7 +1452,8 @@ function formatDuration(totalSec) {
           </div>
         </div>
         <p style="margin:0 0 4px;"><strong>Aluno(a):</strong> ${esc(name)}</p>
-        <p style="margin:0 0 4px;"><strong>E-mail:</strong> ${esc(activeSub.email)}</p>    
+        <p style="margin:0 0 4px;"><strong>E-mail:</strong> ${esc(activeSub.email)}</p>
+        ${cefrLine}
         ${formatDuration(activeSub.durationSeconds) ? `<p style="margin:0 0 4px;"><strong>Tempo de realização:</strong> ${formatDuration(activeSub.durationSeconds)}</p>` : ""}
         <p style="margin:0 0 14px;"><strong>Data do relatório:</strong> ${new Date().toLocaleDateString("pt-BR")}</p>
         <div style="display:flex;gap:12px;margin-bottom:14px;">
